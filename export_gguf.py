@@ -189,7 +189,7 @@ def export_mog1_to_gguf(checkpoint_path: str, output_path: str, use_f16: bool = 
         _pack_kv_uint32("llama.rope.dimension_count", head_dim),
         _pack_kv_float32("llama.rope.freq_base", float(rope_theta)),
         _pack_kv_string("tokenizer.ggml.model", "gpt2"),
-        _pack_kv_string("tokenizer.ggml.pre", "gpt2"),
+        _pack_kv_string("tokenizer.ggml.pre", "default"),
         _pack_kv_array_str("tokenizer.ggml.tokens", tokens),
         _pack_kv_array_str("tokenizer.ggml.merges", []),
         _pack_kv_array_int32("tokenizer.ggml.token_type", token_types),
