@@ -51,24 +51,26 @@ def benchmark_models(
     models: List[str],
     base_url: str = "http://localhost:11434",
     output_file: str = "ollama_benchmark_results.json",
+    timeout: int = 300,
 ) -> Dict[str, Any]:
     summary: Dict[str, Any] = {}
 
     for model in models:
-        print(f"\n🚀 Benchmarking Ollama model: {model}")
-        print("-" * 60)
+        print(f"\n🚀 Benchmarking Ollama model: {model}", flush=True)
+        print("-" * 60, flush=True)
         try:
-            report = run_benchmark(lambda q, m=model: query_ollama(m, q, base_url=base_url))
+            report = run_benchmark(lambda q, m=model: query_ollama(m, q, base_url=base_url, timeout=timeout))
             summary[model] = report
             print(
                 f"  ✅ Overall Accuracy: {report['overall_accuracy_pct']}% "
                 f"({report['total_passed']}/{report['total_cases']} passed) "
-                f"in {report['elapsed_secs']}s"
+                f"in {report['elapsed_secs']}s",
+                flush=True,
             )
             for cat, data in report["categories"].items():
-                print(f"     - {cat}: {data['accuracy']}% ({data['passed']}/{data['total']})")
+                print(f"     - {cat}: {data['accuracy']}% ({data['passed']}/{data['total']})", flush=True)
         except Exception as e:
-            print(f"  ❌ Skipped '{model}': {e}")
+            print(f"  ❌ Skipped '{model}': {e}", flush=True)
             summary[model] = {"error": str(e)}
 
     with open(output_file, "w", encoding="utf-8") as f:
@@ -87,9 +89,10 @@ def main():
     )
     parser.add_argument("--url", default="http://localhost:11434", help="Ollama API base URL")
     parser.add_argument("--output", default="ollama_benchmark_results.json", help="Output JSON path")
+    parser.add_argument("--timeout", type=int, default=300, help="Per-request timeout in seconds")
     args = parser.parse_args()
 
-    benchmark_models(args.models, base_url=args.url, output_file=args.output)
+    benchmark_models(args.models, base_url=args.url, output_file=args.output, timeout=args.timeout)
 
 
 if __name__ == "__main__":

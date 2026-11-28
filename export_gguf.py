@@ -20,10 +20,11 @@ GGUF_DEFAULT_ALIGNMENT = 32
 
 # GGUF Value Types
 GGUF_TYPE_UINT32 = 4
+GGUF_TYPE_INT32 = 5
 GGUF_TYPE_FLOAT32 = 6
+GGUF_TYPE_BOOL = 7
 GGUF_TYPE_STRING = 8
 GGUF_TYPE_ARRAY = 9
-GGUF_TYPE_INT32 = 5
 
 # GGML Tensor Types
 GGML_TYPE_F32 = 0
@@ -61,6 +62,10 @@ def _pack_kv_uint32(key: str, val: int) -> bytes:
 
 def _pack_kv_float32(key: str, val: float) -> bytes:
     return _pack_string(key) + struct.pack("<If", GGUF_TYPE_FLOAT32, val)
+
+
+def _pack_kv_bool(key: str, val: bool) -> bytes:
+    return _pack_string(key) + struct.pack("<IB", GGUF_TYPE_BOOL, 1 if val else 0)
 
 
 def _pack_kv_array_str(key: str, vals: list) -> bytes:
@@ -113,10 +118,16 @@ def export_mog1_to_gguf(checkpoint_path: str, output_path: str, use_f16: bool = 
     rope_theta = getattr(config, "rope_theta", 10000.0)
     head_dim = n_embd // n_head
 
-    # Build ordered vocabulary list
+    # Build ordered vocabulary list (GPT-2 BPE byte-level representation for spaces/newlines)
     tokens = []
+    seen_tokens = set()
     for i in range(vocab_size):
         tok = itos.get(i) or itos.get(str(i)) or f"<|tok_{i}|>"
+        if tok not in SPECIAL_TOKENS:
+            bpe_tok = tok.replace(" ", "\u0120").replace("\n", "\u010a")
+            if bpe_tok not in seen_tokens:
+                tok = bpe_tok
+        seen_tokens.add(tok)
         tokens.append(tok)
 
     scores = [-float(i) for i in range(vocab_size)]
@@ -177,14 +188,16 @@ def export_mog1_to_gguf(checkpoint_path: str, output_path: str, use_f16: bool = 
         _pack_kv_float32("llama.attention.layer_norm_rms_epsilon", 1e-6),
         _pack_kv_uint32("llama.rope.dimension_count", head_dim),
         _pack_kv_float32("llama.rope.freq_base", float(rope_theta)),
-        _pack_kv_string("tokenizer.ggml.model", "llama"),
+        _pack_kv_string("tokenizer.ggml.model", "gpt2"),
+        _pack_kv_string("tokenizer.ggml.pre", "gpt2"),
         _pack_kv_array_str("tokenizer.ggml.tokens", tokens),
-        _pack_kv_array_float32("tokenizer.ggml.scores", scores),
+        _pack_kv_array_str("tokenizer.ggml.merges", []),
         _pack_kv_array_int32("tokenizer.ggml.token_type", token_types),
         _pack_kv_uint32("tokenizer.ggml.bos_token_id", bos_id),
         _pack_kv_uint32("tokenizer.ggml.eos_token_id", eos_id),
         _pack_kv_uint32("tokenizer.ggml.unknown_token_id", unk_id),
         _pack_kv_uint32("tokenizer.ggml.padding_token_id", pad_id),
+        _pack_kv_bool("tokenizer.ggml.add_bos_token", False),
         _pack_kv_string("tokenizer.chat_template", CHATML_TEMPLATE),
     ]
 
