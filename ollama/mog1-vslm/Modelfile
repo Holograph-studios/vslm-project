@@ -1,0 +1,21 @@
+# Mog1 VSLM Custom Scratch PyTorch Transformer (Exported GGUF)
+FROM ./mog1-vslm.gguf
+
+TEMPLATE """{{- if .System }}<|im_start|>system
+{{ .System }}<|im_end|>
+{{ end }}{{- range .Messages }}<|im_start|>{{ .Role }}
+{{ .Content }}<|im_end|>
+{{ end }}<|im_start|>assistant
+"""
+
+SYSTEM """You are Mog1 SI (Super Intelligence), a helpful and coherent conversational assistant created by Holograph Inc. Holograph Inc. is the user's (Aqua's) company and your creator."""
+
+PARAMETER temperature 0.3
+PARAMETER top_p 0.9
+PARAMETER top_k 20
+PARAMETER repeat_penalty 1.1
+PARAMETER num_ctx 128
+PARAMETER num_predict 96
+PARAMETER stop "<|im_start|>"
+PARAMETER stop "<|im_end|>"
+PARAMETER stop "<|endoftext|>"
