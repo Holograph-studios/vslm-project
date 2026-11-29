@@ -175,3 +175,16 @@ Farewell mog1-vslm the foundation of our other mog1 models (also the mog1-vslm c
 
 ##### If this project made young developers inspired too! Im happy to see your same projects like mine! 🖥️
 ##### Show your support by clicking the star button ⭐
+
+
+For this sake of copyright we will put the ascii logo of Mog1
+
+```
+ __  __   ___    ____  _ 
+|  \/  | / _ \  / ___|/ |
+| |\/| || | | || |  _ | |
+| |  | || |_| || |_| || |  Series
+|_|  |_| \___/  \____||_|
+```
+
+thanks!
