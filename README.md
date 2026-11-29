@@ -168,6 +168,10 @@ also here are the timings and the links
 
 <img width="715" height="339" alt="image" src="https://github.com/user-attachments/assets/69d4b40c-06b5-4b75-b5fb-e0aff3c81a3a" />
 
+We discontinued mog1-vslm and removed it from ollama's public model library
+
+Farewell mog1-vslm the foundation of our other mog1 models (also the mog1-vslm code is not deleted its in the code!)
+
 
 ##### If this project made young developers inspired too! Im happy to see your same projects like mine! 🖥️
 ##### Show your support by clicking the star button ⭐
