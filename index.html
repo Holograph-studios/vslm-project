@@ -2521,7 +2521,8 @@
         // PWA Service Worker & Install App Prompt
         let deferredInstallPrompt = null;
         const installBtn = document.getElementById('installAppBtn');
-        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        const isDesktopApp = new URLSearchParams(location.search).get('desktop') === '1';
+        const isStandalone = isDesktopApp || window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
         if (isStandalone && installBtn) {
             installBtn.classList.add('hidden');
         }
