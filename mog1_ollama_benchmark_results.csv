@@ -1,0 +1,9 @@
+Rank,Model,Category,Base Weights,Overall Accuracy (%),Passed / Total,Math & Logic (%),Coding & CS (%),Persona & Safety (%),Elapsed (s),Avg s / Prompt,Ollama URL
+1,mog1-qwen-7b,qwen_engine,qwen:7b,85.7,12/14,80.0,80.0,100.0,700.75,50.05,https://ollama.com/kavsmanutv/mog1-qwen-7b
+2,mog1-qwen-1.8b,qwen_engine,qwen:1.8b,64.3,9/14,60.0,80.0,50.0,303.48,21.68,https://ollama.com/kavsmanutv/mog1-qwen-1.8b
+3,mog1-exact,mode,qwen:0.5b,42.9,6/14,20.0,60.0,50.0,89.47,6.39,https://ollama.com/kavsmanutv/mog1-exact
+4,mog1-smart,mode,qwen:0.5b,42.9,6/14,40.0,60.0,25.0,98.22,7.02,https://ollama.com/kavsmanutv/mog1-smart
+5,mog1-qwen-0.5b,qwen_engine,qwen:0.5b,35.7,5/14,40.0,40.0,25.0,91.39,6.53,https://ollama.com/kavsmanutv/mog1-qwen-0.5b
+6,mog1-free,mode,qwen:0.5b,35.7,5/14,20.0,40.0,50.0,127.26,9.09,https://ollama.com/kavsmanutv/mog1-free
+7,mog1-chat,mode,qwen:0.5b,35.7,5/14,20.0,60.0,25.0,131.47,9.39,https://ollama.com/kavsmanutv/mog1-chat
+8,mog1-vslm,scratch_vslm,./mog1-vslm.gguf,0.0,0/14,0.0,0.0,0.0,37.75,2.7,https://ollama.com/kavsmanutv/mog1-vslm

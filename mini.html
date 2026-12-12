@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini1 — Mog1 Dots + Grok Bot</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="mini_theme.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--mini-font);
+      background-color: var(--mini-bg);
+      color: var(--mini-text);
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 12px;
+    }
+
+    .mini1-app {
+      width: 100%;
+      max-width: 720px;
+      height: 100%;
+      max-height: 780px;
+      background: var(--mini-surface);
+      border: 1px solid var(--mini-border-strong);
+      border-radius: 18px;
+      box-shadow: var(--mini-shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .mini1-header {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--mini-border);
+      background: var(--mini-surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mini1-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .mini1-brand-mark {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: var(--mini-red);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+
+    .mini1-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mini1-dots-bar {
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--mini-border);
+      background: var(--mini-surface);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .mini1-dots-bar::-webkit-scrollbar { display: none; }
+
+    .mini1-dot-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px 4px 5px;
+      border-radius: 999px;
+      border: 1px solid var(--mini-border);
+      background: var(--mini-surface-2);
+      color: var(--mini-text);
+      font-family: var(--mini-font);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.14s ease, background-color 0.14s ease;
+    }
+
+    .mini1-dot-pill.is-active {
+      border-color: var(--mini-red);
+      background: var(--mini-red-soft);
+    }
+
+    .mini1-dot-circle {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      color: #ffffff;
+    }
+
+    .mini1-custom-drawer {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--mini-border);
+      background: var(--mini-surface-2);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .mini1-custom-drawer[hidden] { display: none; }
+
+    .mini1-custom-full { grid-column: 1 / -1; }
+
+    .mini1-chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.88rem;
+      line-height: 1.54;
+    }
+
+    .mini1-row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .mini1-row.user { flex-direction: row-reverse; }
+
+    .mini1-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      flex-shrink: 0;
+      color: #ffffff;
+      background: var(--mini-red);
+    }
+
+    .mini1-row.user .mini1-avatar {
+      background: var(--mini-text);
+      color: var(--mini-bg);
+    }
+
+    .mini1-bubble {
+      max-width: 84%;
+      padding: 10px 13px;
+      border-radius: 13px;
+      word-break: break-word;
+    }
+
+    .mini1-row.user .mini1-bubble {
+      background: var(--mini-red);
+      color: #ffffff;
+      border-top-right-radius: 3px;
+    }
+
+    .mini1-row.ai .mini1-bubble {
+      background: var(--mini-surface-2);
+      border: 1px solid var(--mini-border);
+      color: var(--mini-text);
+      border-top-left-radius: 3px;
+    }
+
+    .mini1-bubble pre {
+      margin: 7px 0;
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: var(--mini-bg);
+      border: 1px solid var(--mini-border);
+      overflow-x: auto;
+      font-family: var(--mini-mono);
+      font-size: 0.78rem;
+    }
+
+    .mini1-bubble code {
+      font-family: var(--mini-mono);
+      font-size: 0.8rem;
+      background: var(--mini-red-soft);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .mini1-bubble pre code { background: transparent; padding: 0; }
+
+    .mini1-composer {
+      padding: 10px 12px;
+      border-top: 1px solid var(--mini-border);
+      background: var(--mini-surface);
+      display: flex;
+      gap: 8px;
+    }
+
+    .mini1-composer input {
+      flex: 1;
+      min-width: 0;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--mini-border);
+      background: var(--mini-surface-2);
+      color: var(--mini-text);
+      font-family: var(--mini-font);
+      font-size: 0.86rem;
+      outline: none;
+    }
+
+    .mini1-composer input:focus { border-color: var(--mini-red); }
+
+    @media (max-width: 560px) {
+      body { padding: 0; }
+      .mini1-app { max-height: 100dvh; border-radius: 0; border: none; }
+      .mini1-custom-drawer { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body class="mini-dot-grid">
+  <div class="mini1-app">
+    <header class="mini1-header">
+      <div class="mini1-brand">
+        <span class="mini1-brand-mark">M1</span>
+        <span>Mini1</span>
+        <span class="mini-pill" id="appModelBadge">mog1-chat</span>
+      </div>
+      <div class="mini1-header-actions">
+        <button type="button" class="mini-btn" id="appCustomBtn" title="Customize active dot (Esc to close)">⚙ Dot</button>
+        <button type="button" class="mini-btn" id="appThemeBtn" title="Toggle Light/Dark (Ctrl+Shift+L)">🌙</button>
+        <button type="button" class="mini-btn" id="appClearBtn" title="Clear chat (Ctrl+Shift+K)">Clear</button>
+        <a class="mini-btn" href="index.html" title="Open full Mog1 Website">Full Site ↗</a>
+      </div>
+    </header>
+
+    <div class="mini-status-bar" id="appStatusBar">Checking local Ollama (localhost:11434)…</div>
+
+    <nav class="mini1-dots-bar" id="appDotsBar" aria-label="Mini1 Dots"></nav>
+    <div class="mini-agent-bar" id="appAgentBar" hidden></div>
+
+    <section class="mini1-custom-drawer" id="appCustomDrawer" hidden>
+      <div class="mini-field">
+        <label>Dot Name</label>
+        <input type="text" id="appDotName" maxlength="28">
+      </div>
+      <div class="mini-field">
+        <label>Avatar / Emoji</label>
+        <input type="text" id="appDotAvatar" maxlength="4">
+      </div>
+      <div class="mini-field">
+        <label>Ollama Model</label>
+        <select id="appDotModel"></select>
+      </div>
+      <div class="mini-field">
+        <label>Dot Color</label>
+        <div class="mini-color-row" id="appDotColors"></div>
+      </div>
+      <div class="mini-field mini1-custom-full">
+        <label>System Prompt / Persona</label>
+        <textarea id="appDotPrompt" rows="2"></textarea>
+      </div>
+      <div class="mini1-custom-full" style="display:flex; gap:8px;">
+        <button type="button" class="mini-btn mini-btn-primary" id="appSaveDotBtn">Save Dot</button>
+        <button type="button" class="mini-btn" id="appDeleteDotBtn">Delete Dot</button>
+      </div>
+    </section>
+
+    <main class="mini1-chat" id="appChat"></main>
+
+    <form class="mini1-composer" id="appForm">
+      <input type="text" id="appInput" placeholder="Message Mini1 (Grok-style streaming)…" autocomplete="off">
+      <button type="submit" class="mini-btn mini-btn-primary">Send</button>
+    </form>
+  </div>
+
+  <script src="agent_engine.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      var OLLAMA_BASE = 'http://localhost:11434';
+      var THEME_KEY = 'mog1_theme';
+      var DOTS_KEY = 'mog1_mini1_dots_v1';
+      var ACTIVE_DOT_KEY = 'mog1_mini1_active_dot';
+
+      var MOG1_MODELS = [
+        'mog1-chat', 'mog1-smart', 'mog1-exact', 'mog1-free',
+        'mog1-qwen-7b', 'mog1-qwen-1.8b', 'mog1-qwen-0.5b'
+      ];
+
+      var PALETTE = [
+        { name: 'Red', hex: '#dc2626' },
+        { name: 'Vermillion', hex: '#ef4423' },
+        { name: 'Orange', hex: '#f97316' },
+        { name: 'Blue', hex: '#2563eb' },
+        { name: 'Green', hex: '#16a34a' }
+      ];
+
+      var DEFAULT_DOTS = [
+        { id: 'dot-chat', name: 'Mog1 Chat', model: 'mog1-chat', color: '#dc2626', avatar: '🔴', systemPrompt: 'You are Mog1 Chat, a crisp Grok-style conversational assistant.' },
+        { id: 'dot-smart', name: 'Smart Think', model: 'mog1-smart', color: '#ef4423', avatar: '⚡', systemPrompt: 'You are Mog1 Smart, a fast analytical reasoning assistant.' },
+        { id: 'dot-exact', name: 'Exact Facts', model: 'mog1-exact', color: '#2563eb', avatar: '🎯', systemPrompt: 'You are Mog1 Exact. Give precise, factual answers.' },
+        { id: 'dot-free', name: 'Creative', model: 'mog1-free', color: '#f97316', avatar: '✨', systemPrompt: 'You are Mog1 Creative, a brainstorming and coding partner.' },
+        { id: 'dot-7b', name: 'Qwen 7B', model: 'mog1-qwen-7b', color: '#16a34a', avatar: '🧠', systemPrompt: 'You are Mog1 Qwen 7B, a deep technical assistant.' }
+      ];
+
+      var dots = [];
+      var activeDotId = null;
+      var detectedModels = [];
+      var histories = {};
+      var abortCtrl = null;
+
+      var el = {
+        statusBar: document.getElementById('appStatusBar'),
+        dotsBar: document.getElementById('appDotsBar'),
+        agentBar: document.getElementById('appAgentBar'),
+        modelBadge: document.getElementById('appModelBadge'),
+        drawer: document.getElementById('appCustomDrawer'),
+        customBtn: document.getElementById('appCustomBtn'),
+        themeBtn: document.getElementById('appThemeBtn'),
+        clearBtn: document.getElementById('appClearBtn'),
+        dotName: document.getElementById('appDotName'),
+        dotAvatar: document.getElementById('appDotAvatar'),
+        dotModel: document.getElementById('appDotModel'),
+        dotColors: document.getElementById('appDotColors'),
+        dotPrompt: document.getElementById('appDotPrompt'),
+        saveDotBtn: document.getElementById('appSaveDotBtn'),
+        deleteDotBtn: document.getElementById('appDeleteDotBtn'),
+        chat: document.getElementById('appChat'),
+        form: document.getElementById('appForm'),
+        input: document.getElementById('appInput')
+      };
+
+      function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+      function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+      function escapeHtml(t) {
+        return String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function formatMarkdown(text) {
+        var s = String(text || '');
+        s = s.replace(/```(\w+)?\n([\s\S]*?)```/g, function (_, _l, code) {
+          return '<pre><code>' + escapeHtml(code.trim()) + '</code></pre>';
+        });
+        s = s.replace(/^###\s+(.+)$/gm, '<strong>$1</strong>');
+        s = s.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+        s = s.replace(/\n/g, '<br>');
+        return s;
+      }
+
+      function applyTheme(t) {
+        var next = t === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', next);
+        el.themeBtn.textContent = next === 'dark' ? '☀️' : '🌙';
+        lsSet(THEME_KEY, next);
+      }
+
+      function loadDots() {
+        var raw = lsGet(DOTS_KEY);
+        if (raw) {
+          try {
+            var parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              dots = parsed;
+              activeDotId = lsGet(ACTIVE_DOT_KEY) || dots[0].id;
+              return;
+            }
+          } catch (e) {}
+        }
+        dots = DEFAULT_DOTS.map(function (d) { return Object.assign({}, d); });
+        activeDotId = dots[0].id;
+        saveDots();
+      }
+
+      function saveDots() {
+        lsSet(DOTS_KEY, JSON.stringify(dots));
+        if (activeDotId) lsSet(ACTIVE_DOT_KEY, activeDotId);
+      }
+
+      function getActiveDot() {
+        return dots.find(function (d) { return d.id === activeDotId; }) || dots[0];
+      }
+
+      function renderDotsBar() {
+        var html = dots.map(function (d) {
+          var cls = d.id === activeDotId ? ' is-active' : '';
+          return '<button type="button" class="mini1-dot-pill' + cls + '" data-dot="' + escapeHtml(d.id) + '">' +
+            '<span class="mini1-dot-circle" style="background:' + escapeHtml(d.color) + ';">' + escapeHtml(d.avatar || '●') + '</span>' +
+            '<span>' + escapeHtml(d.name) + '</span></button>';
+        }).join('');
+        html += '<button type="button" class="mini-dot-add" id="appAddDotBtn" title="Add custom dot">+</button>';
+        el.dotsBar.innerHTML = html;
+
+        el.dotsBar.querySelectorAll('[data-dot]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            activeDotId = btn.getAttribute('data-dot');
+            saveDots();
+            renderDotsBar();
+            syncActiveDot();
+            renderChat();
+          });
+        });
+
+        document.getElementById('appAddDotBtn').addEventListener('click', function () {
+          var idx = dots.length;
+          var c = PALETTE[idx % PALETTE.length];
+          var nd = {
+            id: 'dot-' + Date.now(),
+            name: 'Mini ' + (idx + 1),
+            model: MOG1_MODELS[idx % MOG1_MODELS.length],
+            color: c.hex,
+            avatar: '●',
+            systemPrompt: 'You are a helpful Mini1 assistant.'
+          };
+          dots.push(nd);
+          activeDotId = nd.id;
+          saveDots();
+          renderDotsBar();
+          syncActiveDot();
+          renderChat();
+          el.drawer.removeAttribute('hidden');
+        });
+      }
+
+      function syncActiveDot() {
+        var d = getActiveDot();
+        el.modelBadge.textContent = d.model;
+        el.dotName.value = d.name;
+        el.dotAvatar.value = d.avatar || '●';
+        el.dotPrompt.value = d.systemPrompt || '';
+
+        if (el.agentBar && window.Mog1Agent && typeof window.Mog1Agent.getProfile === 'function') {
+          var prof = window.Mog1Agent.getProfile(d.model);
+          el.agentBar.innerHTML = '<span class="mini-agent-role">' + escapeHtml(prof.role) + ':</span>' +
+            prof.tools.map(function (t) {
+              return '<span class="mini-agent-badge" title="' + escapeHtml(t.description) + '">' + escapeHtml(t.icon + ' ' + t.name) + '</span>';
+            }).join('');
+          el.agentBar.removeAttribute('hidden');
+        }
+
+        var seen = {};
+        var allModels = MOG1_MODELS.concat(detectedModels).filter(function (m) {
+          if (!m || seen[m]) return false;
+          seen[m] = true;
+          return true;
+        });
+        el.dotModel.innerHTML = allModels.map(function (m) {
+          return '<option value="' + escapeHtml(m) + '"' + (m === d.model ? ' selected' : '') + '>' + escapeHtml(m) + '</option>';
+        }).join('');
+
+        el.dotColors.innerHTML = PALETTE.map(function (c) {
+          return '<button type="button" class="mini-color-swatch' + (c.hex === d.color ? ' is-selected' : '') + '" data-color="' + c.hex + '" style="background:' + c.hex + ';" title="' + c.name + '"></button>';
+        }).join('');
+
+        el.dotColors.querySelectorAll('.mini-color-swatch').forEach(function (sw) {
+          sw.addEventListener('click', function () {
+            el.dotColors.querySelectorAll('.mini-color-swatch').forEach(function (x) { x.classList.remove('is-selected'); });
+            sw.classList.add('is-selected');
+          });
+        });
+      }
+
+      function renderToolStepsHtml(steps) {
+        if (!Array.isArray(steps) || steps.length === 0) return '';
+        return '<div class="mini-tool-steps">' + steps.map(function (s) {
+          return '<details class="mini-tool-chip" data-status="' + escapeHtml(s.status || 'done') + '">' +
+            '<summary><span>' + escapeHtml(s.icon || '⚙️') + '</span><strong>' + escapeHtml(s.tool) + '</strong><span>(' + escapeHtml(s.status || 'done') + ')</span></summary>' +
+            '<div class="mini-tool-chip-body">In: ' + escapeHtml(s.input || '(none)') + '\nOut: ' + escapeHtml(s.output || '…') + '</div>' +
+            '</details>';
+        }).join('') + '</div>';
+      }
+
+      function renderChat() {
+        var d = getActiveDot();
+        var hist = histories[d.id] || [];
+        if (hist.length === 0) {
+          el.chat.innerHTML = '<div class="mini1-row ai"><div class="mini1-avatar" style="background:' + escapeHtml(d.color) + ';">' + escapeHtml(d.avatar || '●') + '</div><div class="mini1-bubble"><strong>' + escapeHtml(d.name) + '</strong> (<code>' + escapeHtml(d.model) + '</code>) ready. Start chatting!</div></div>';
+          return;
+        }
+        el.chat.innerHTML = hist.map(function (m) {
+          var isUser = m.role === 'user';
+          return '<div class="mini1-row ' + (isUser ? 'user' : 'ai') + '">' +
+            '<div class="mini1-avatar"' + (!isUser ? ' style="background:' + escapeHtml(d.color) + ';"' : '') + '>' + (isUser ? 'You' : escapeHtml(d.avatar || '●')) + '</div>' +
+            '<div class="mini1-bubble">' + (isUser ? escapeHtml(m.content) : renderToolStepsHtml(m.steps) + '<div>' + formatMarkdown(m.content) + '</div>') + '</div></div>';
+        }).join('');
+        el.chat.scrollTop = el.chat.scrollHeight;
+      }
+
+      async function checkOllama() {
+        try {
+          var res = await fetch(OLLAMA_BASE + '/api/tags');
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          var data = await res.json();
+          detectedModels = Array.isArray(data.models) ? data.models.map(function (m) { return m.name; }) : [];
+          el.statusBar.classList.remove('is-offline');
+          el.statusBar.innerHTML = '<span>🟢 Ollama Connected (' + detectedModels.length + ' local models)</span><button type="button" class="mini-host-btn" id="appRetryOllama">↻</button>';
+        } catch (e) {
+          detectedModels = [];
+          el.statusBar.classList.add('is-offline');
+          el.statusBar.innerHTML = '<span>🔴 Ollama offline/CORS — run <code>OLLAMA_ORIGINS=*</code> or <code>python launch_web.py</code></span><button type="button" class="mini-host-btn" id="appRetryOllama">Retry</button>';
+        }
+        var rBtn = document.getElementById('appRetryOllama');
+        if (rBtn) rBtn.addEventListener('click', checkOllama);
+        syncActiveDot();
+      }
+
+      async function sendMessage(text) {
+        var query = String(text || '').trim();
+        if (!query) return;
+        var d = getActiveDot();
+        if (!histories[d.id]) histories[d.id] = [];
+        var hist = histories[d.id];
+        hist.push({ role: 'user', content: query });
+        el.input.value = '';
+        renderChat();
+
+        var aiMsg = { role: 'assistant', content: '…', steps: [] };
+        hist.push(aiMsg);
+        renderChat();
+
+        var bubbles = el.chat.querySelectorAll('.mini1-row.ai .mini1-bubble');
+        var target = bubbles[bubbles.length - 1];
+
+        if (abortCtrl) abortCtrl.abort();
+        abortCtrl = new AbortController();
+
+        function paintTarget() {
+          if (!target) return;
+          target.innerHTML = renderToolStepsHtml(aiMsg.steps) + '<div>' + formatMarkdown(aiMsg.content) + '</div>';
+          el.chat.scrollTop = el.chat.scrollHeight;
+        }
+
+        if (window.Mog1Agent && typeof window.Mog1Agent.runWithTools === 'function') {
+          try {
+            await window.Mog1Agent.runWithTools({
+              model: d.model,
+              prompt: query,
+              history: hist.slice(0, -2),
+              systemPrompt: d.systemPrompt,
+              endpoint: OLLAMA_BASE,
+              signal: abortCtrl.signal,
+              onStep: function (step) {
+                var idx = aiMsg.steps.findIndex(function (s) { return s.id === step.id; });
+                if (idx >= 0) aiMsg.steps[idx] = step;
+                else aiMsg.steps.push(step);
+                paintTarget();
+              },
+              onToken: function (_delta, fullSoFar) {
+                aiMsg.content = fullSoFar;
+                paintTarget();
+              }
+            });
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+          return;
+        }
+
+        try {
+          var messages = [];
+          if (d.systemPrompt) messages.push({ role: 'system', content: d.systemPrompt });
+          hist.slice(0, -1).forEach(function (m) { messages.push({ role: m.role, content: m.content }); });
+
+          var res = await fetch(OLLAMA_BASE + '/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model: d.model, messages: messages, stream: true }),
+            signal: abortCtrl.signal
+          });
+          if (!res.ok || !res.body) throw new Error('HTTP ' + res.status);
+
+          var reader = res.body.getReader();
+          var decoder = new TextDecoder();
+          var buf = '';
+          var full = '';
+
+          while (true) {
+            var chunk = await reader.read();
+            if (chunk.done) break;
+            buf += decoder.decode(chunk.value, { stream: true });
+            var lines = buf.split('\n');
+            buf = lines.pop() || '';
+            for (var i = 0; i < lines.length; i++) {
+              var line = lines[i].trim();
+              if (!line) continue;
+              try {
+                var j = JSON.parse(line);
+                if (j.message && j.message.content) {
+                  full += j.message.content;
+                  aiMsg.content = full;
+                  if (target) {
+                    target.innerHTML = formatMarkdown(full);
+                    el.chat.scrollTop = el.chat.scrollHeight;
+                  }
+                }
+              } catch (err) {}
+            }
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          if (/^[0-9\s+\-*/^().]+\??$/.test(query)) {
+            try {
+              var expr = query.replace(/\?/g, '').replace(/\^/g, '**');
+              aiMsg.content = '🧮 `' + query.replace(/\?/g, '') + '` = **' + Function('"use strict"; return (' + expr + ')')() + '**';
+            } catch (e2) {
+              aiMsg.content = '**Offline**: Start Ollama with `OLLAMA_ORIGINS=* ollama serve` or run `python launch_web.py`.';
+            }
+          } else {
+            aiMsg.content = '**Offline**: Start Ollama with `OLLAMA_ORIGINS=* ollama serve` or run `python launch_web.py`.';
+          }
+          if (target) target.innerHTML = formatMarkdown(aiMsg.content);
+        }
+      }
+
+      el.themeBtn.addEventListener('click', function () {
+        applyTheme((document.documentElement.getAttribute('data-theme') || 'light') === 'dark' ? 'light' : 'dark');
+      });
+      el.customBtn.addEventListener('click', function () {
+        if (el.drawer.hasAttribute('hidden')) el.drawer.removeAttribute('hidden');
+        else el.drawer.setAttribute('hidden', '');
+      });
+      el.clearBtn.addEventListener('click', function () {
+        histories[getActiveDot().id] = [];
+        renderChat();
+      });
+      el.saveDotBtn.addEventListener('click', function () {
+        var d = getActiveDot();
+        d.name = el.dotName.value.trim() || d.name;
+        d.avatar = el.dotAvatar.value.trim() || '●';
+        d.model = el.dotModel.value || d.model;
+        d.systemPrompt = el.dotPrompt.value.trim();
+        var sel = el.dotColors.querySelector('.mini-color-swatch.is-selected');
+        if (sel) d.color = sel.getAttribute('data-color');
+        saveDots();
+        renderDotsBar();
+        syncActiveDot();
+        renderChat();
+        el.drawer.setAttribute('hidden', '');
+      });
+      el.deleteDotBtn.addEventListener('click', function () {
+        if (dots.length <= 1) return;
+        dots = dots.filter(function (x) { return x.id !== activeDotId; });
+        activeDotId = dots[0].id;
+        saveDots();
+        renderDotsBar();
+        syncActiveDot();
+        renderChat();
+        el.drawer.setAttribute('hidden', '');
+      });
+      el.form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        sendMessage(el.input.value);
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !el.drawer.hasAttribute('hidden')) {
+          el.drawer.setAttribute('hidden', '');
+          return;
+        }
+        if (e.ctrlKey && !e.metaKey && e.shiftKey && e.key.toLowerCase() === 'l') {
+          e.preventDefault();
+          el.themeBtn.click();
+          return;
+        }
+        if (e.ctrlKey && !e.metaKey && e.shiftKey && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          el.clearBtn.click();
+          return;
+        }
+        if (e.ctrlKey && !e.metaKey && e.key === '/') {
+          e.preventDefault();
+          el.input.focus();
+        }
+      });
+
+      applyTheme(lsGet(THEME_KEY) || 'light');
+      loadDots();
+      renderDotsBar();
+      syncActiveDot();
+      renderChat();
+      checkOllama();
+    })();
+  </script>
+</body>
+</html>
