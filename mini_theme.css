@@ -667,18 +667,46 @@ body {
 
 @media (max-width: 640px) {
   #mini-widget-root {
-    right: 10px;
-    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
-  }
-  .mini-panel {
-    width: calc(100vw - 20px);
-    height: 68dvh;
-    max-height: calc(100dvh - 130px);
+    right: 8px;
+    bottom: 0;
+    left: auto;
+    top: auto;
+    pointer-events: none;
   }
   .mini-dots-dock {
-    max-width: calc(100vw - 20px);
-    padding: 5px 8px;
+    position: fixed;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    left: auto;
+    bottom: auto;
+    flex-direction: column;
+    padding: 8px 6px;
+    border-radius: 999px;
+    max-height: 70dvh;
+    max-width: 56px;
+    overflow-y: auto;
+    overflow-x: hidden;
     gap: 6px;
+    pointer-events: auto;
+  }
+  .mini-dock-label {
+    font-size: 0.62rem;
+    padding: 2px 0;
+    text-align: center;
+    line-height: 1.1;
+  }
+  .mini-panel {
+    position: fixed;
+    right: 10px;
+    left: 10px;
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    max-width: none;
+    height: 68dvh;
+    max-height: 68dvh;
+    z-index: 10000;
+    pointer-events: auto;
   }
   .mini-dot-btn,
   .mini-dot-add,
