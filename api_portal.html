@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Mog1 AI - Developer API Portal & Key Gateway</title>
     
     <!-- Google Fonts -->
@@ -137,8 +137,55 @@
         }
 
         @media (max-width: 768px) {
+            header {
+                padding: 1rem 1.1rem;
+            }
+            .brand h1 {
+                font-size: 1.25rem;
+            }
+            .nav-links {
+                width: 100%;
+                flex-wrap: wrap;
+            }
+            .nav-btn {
+                flex: 1;
+                text-align: center;
+                padding: 8px 10px;
+                font-size: 0.84rem;
+            }
+            main {
+                width: 95%;
+                margin: 1.2rem 0;
+                gap: 1.2rem;
+            }
+            .hero-card {
+                padding: 1.35rem;
+                border-radius: 16px;
+            }
+            .hero-card h2 {
+                font-size: 1.35rem;
+            }
+            .hero-card p {
+                font-size: 0.94rem;
+            }
             .grid-2 {
                 grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+            .section-card {
+                padding: 1.2rem;
+                border-radius: 14px;
+            }
+            .form-group input,
+            .form-group select {
+                font-size: 16px;
+            }
+            .tab-bar {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            .tab-btn {
+                white-space: nowrap;
             }
         }
 
@@ -359,16 +406,16 @@
             <!-- API Status & Stats -->
             <div class="section-card">
                 <h3><span>📊</span> API Quota & Status</h3>
-                <div style="display: flex; gap: 15px; margin-top: 0.5rem;">
-                    <div style="flex:1; background: var(--card-bg); padding: 15px; border-radius: 12px; border: 1px solid var(--border);">
+                <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 0.5rem;">
+                    <div style="flex:1; min-width: 120px; background: var(--card-bg); padding: 15px; border-radius: 12px; border: 1px solid var(--border);">
                         <div style="color: var(--text-muted); font-size: 0.8rem;">Status</div>
                         <div style="font-size: 1.2rem; font-weight: 700; color: #10b981; margin-top: 4px;">🟢 100% Online</div>
                     </div>
-                    <div style="flex:1; background: var(--card-bg); padding: 15px; border-radius: 12px; border: 1px solid var(--border);">
+                    <div style="flex:1; min-width: 120px; background: var(--card-bg); padding: 15px; border-radius: 12px; border: 1px solid var(--border);">
                         <div style="color: var(--text-muted); font-size: 0.8rem;">Rate Limit</div>
                         <div style="font-size: 1.2rem; font-weight: 700; color: #818cf8; margin-top: 4px;">120 Req / min</div>
                     </div>
-                    <div style="flex:1; background: var(--card-bg); padding: 15px; border-radius: 12px; border: 1px solid var(--border);">
+                    <div style="flex:1; min-width: 120px; background: var(--card-bg); padding: 15px; border-radius: 12px; border: 1px solid var(--border);">
                         <div style="color: var(--text-muted); font-size: 0.8rem;">Active Keys</div>
                         <div style="font-size: 1.2rem; font-weight: 700; color: #c084fc; margin-top: 4px;" id="totalKeysCount">1</div>
                     </div>

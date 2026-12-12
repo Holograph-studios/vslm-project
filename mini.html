@@ -295,8 +295,12 @@
         <input type="text" id="appDotName" maxlength="28">
       </div>
       <div class="mini-field">
-        <label>Avatar / Emoji</label>
-        <input type="text" id="appDotAvatar" maxlength="4">
+        <label>Avatar / Emoji / Sprite ID</label>
+        <input type="text" id="appDotAvatar" maxlength="24">
+      </div>
+      <div class="mini-field mini1-custom-full">
+        <label>Cute Sprite Picker</label>
+        <div class="mini-sprite-grid" id="appSpriteGrid"></div>
       </div>
       <div class="mini-field">
         <label>Ollama Model</label>
@@ -324,6 +328,7 @@
     </form>
   </div>
 
+  <script src="sprites.js"></script>
   <script src="agent_engine.js"></script>
   <script>
     (function () {
@@ -350,11 +355,11 @@
       ];
 
       var DEFAULT_DOTS = [
-        { id: 'dot-chat', name: 'Mog1 Chat', model: 'mog1-chat', color: '#dc2626', avatar: '⚡', systemPrompt: 'You are Mog1 Chat, a crisp Grok-style conversational assistant.' },
-        { id: 'dot-smart', name: 'Smart Think', model: 'mog1-smart', color: '#ef4423', avatar: '💡', systemPrompt: 'You are Mog1 Smart, a fast analytical reasoning assistant.' },
-        { id: 'dot-exact', name: 'Exact Facts', model: 'mog1-exact', color: '#2563eb', avatar: '🎯', systemPrompt: 'You are Mog1 Exact. Give precise, factual answers.' },
-        { id: 'dot-free', name: 'Creative', model: 'mog1-free', color: '#f97316', avatar: '✨', systemPrompt: 'You are Mog1 Creative, a brainstorming and coding partner.' },
-        { id: 'dot-7b', name: 'Qwen 7B', model: 'mog1-qwen-7b', color: '#16a34a', avatar: '🧠', systemPrompt: 'You are Mog1 Qwen 7B, a deep technical assistant.' }
+        { id: 'dot-chat', name: 'Mog1 Chat', model: 'mog1-chat', color: '#dc2626', avatar: 'sprite:spark-bot', systemPrompt: 'You are Mog1 Chat, a crisp Grok-style conversational assistant.' },
+        { id: 'dot-smart', name: 'Smart Think', model: 'mog1-smart', color: '#ef4423', avatar: 'sprite:grok-orb', systemPrompt: 'You are Mog1 Smart, a fast analytical reasoning assistant.' },
+        { id: 'dot-exact', name: 'Exact Facts', model: 'mog1-exact', color: '#2563eb', avatar: 'sprite:astro-bot', systemPrompt: 'You are Mog1 Exact. Give precise, factual answers.' },
+        { id: 'dot-free', name: 'Creative', model: 'mog1-free', color: '#f97316', avatar: 'sprite:flame-fox', systemPrompt: 'You are Mog1 Creative, a brainstorming and coding partner.' },
+        { id: 'dot-7b', name: 'Qwen 7B', model: 'mog1-qwen-7b', color: '#16a34a', avatar: 'sprite:cat-dot', systemPrompt: 'You are Mog1 Qwen 7B, a deep technical assistant.' }
       ];
 
       var dots = [];
@@ -378,6 +383,7 @@
         clearBtn: document.getElementById('appClearBtn'),
         dotName: document.getElementById('appDotName'),
         dotAvatar: document.getElementById('appDotAvatar'),
+        spriteGrid: document.getElementById('appSpriteGrid'),
         dotModel: document.getElementById('appDotModel'),
         dotColors: document.getElementById('appDotColors'),
         dotPrompt: document.getElementById('appDotPrompt'),
@@ -393,6 +399,13 @@
 
       function escapeHtml(t) {
         return String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function renderAvatarHtml(avatar, size) {
+        if (window.Mog1Sprites && typeof window.Mog1Sprites.render === 'function') {
+          return window.Mog1Sprites.render(avatar || '⚡', size || 16);
+        }
+        return escapeHtml(avatar || '⚡');
       }
 
       function formatMarkdown(text) {
@@ -444,7 +457,7 @@
         var html = dots.map(function (d) {
           var cls = d.id === activeDotId ? ' is-active' : '';
           return '<button type="button" class="mini1-dot-pill' + cls + '" data-dot="' + escapeHtml(d.id) + '">' +
-            '<span class="mini1-dot-circle" style="background:' + escapeHtml(d.color) + ';">' + escapeHtml(d.avatar || '●') + '</span>' +
+            '<span class="mini1-dot-circle" style="background:' + escapeHtml(d.color) + ';">' + renderAvatarHtml(d.avatar || '⚡', 14) + '</span>' +
             '<span>' + escapeHtml(d.name) + '</span></button>';
         }).join('');
         html += '<button type="button" class="mini-dot-add" id="appAddDotBtn" title="Add custom dot">+</button>';
@@ -517,6 +530,23 @@
             sw.classList.add('is-selected');
           });
         });
+
+        if (el.spriteGrid) {
+          var spOpts = ['⚡'];
+          if (window.Mog1Sprites && Array.isArray(window.Mog1Sprites.LIST)) {
+            window.Mog1Sprites.LIST.forEach(function (sp) { spOpts.push('sprite:' + sp.id); });
+          }
+          el.spriteGrid.innerHTML = spOpts.map(function (val) {
+            return '<button type="button" class="mini-sprite-btn' + (val === (d.avatar || '⚡') ? ' is-selected' : '') + '" data-sprite="' + escapeHtml(val) + '" style="background:' + escapeHtml(d.color) + ';" title="' + escapeHtml(val) + '">' + renderAvatarHtml(val, 18) + '</button>';
+          }).join('');
+          el.spriteGrid.querySelectorAll('.mini-sprite-btn').forEach(function (sb) {
+            sb.addEventListener('click', function () {
+              el.spriteGrid.querySelectorAll('.mini-sprite-btn').forEach(function (x) { x.classList.remove('is-selected'); });
+              sb.classList.add('is-selected');
+              el.dotAvatar.value = sb.getAttribute('data-sprite');
+            });
+          });
+        }
       }
 
       function renderToolStepsHtml(steps) {
@@ -533,13 +563,13 @@
         var d = getActiveDot();
         var hist = histories[d.id] || [];
         if (hist.length === 0) {
-          el.chat.innerHTML = '<div class="mini1-row ai"><div class="mini1-avatar" style="background:' + escapeHtml(d.color) + ';">' + escapeHtml(d.avatar || '●') + '</div><div class="mini1-bubble"><strong>' + escapeHtml(d.name) + '</strong> (<code>' + escapeHtml(d.model) + '</code>) ready. Start chatting!</div></div>';
+          el.chat.innerHTML = '<div class="mini1-row ai"><div class="mini1-avatar" style="background:' + escapeHtml(d.color) + ';">' + renderAvatarHtml(d.avatar || '⚡', 18) + '</div><div class="mini1-bubble"><strong>' + escapeHtml(d.name) + '</strong> (<code>' + escapeHtml(d.model) + '</code>) ready. Start chatting!</div></div>';
           return;
         }
         el.chat.innerHTML = hist.map(function (m) {
           var isUser = m.role === 'user';
           return '<div class="mini1-row ' + (isUser ? 'user' : 'ai') + '">' +
-            '<div class="mini1-avatar"' + (!isUser ? ' style="background:' + escapeHtml(d.color) + ';"' : '') + '>' + (isUser ? 'You' : escapeHtml(d.avatar || '●')) + '</div>' +
+            '<div class="mini1-avatar"' + (!isUser ? ' style="background:' + escapeHtml(d.color) + ';"' : '') + '>' + (isUser ? 'You' : renderAvatarHtml(d.avatar || '⚡', 18)) + '</div>' +
             '<div class="mini1-bubble">' + (isUser ? escapeHtml(m.content) : renderToolStepsHtml(m.steps) + '<div>' + formatMarkdown(m.content) + '</div>') + '</div></div>';
         }).join('');
         el.chat.scrollTop = el.chat.scrollHeight;

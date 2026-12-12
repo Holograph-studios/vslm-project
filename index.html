@@ -1591,7 +1591,7 @@
             }
             emptyState.classList.add('hidden');
             conv.messages.forEach(m => {
-                appendMessageRow(m.role, m.content, m.meta || '', m.steps || []);
+                appendMessageRow(m.role, m.content, m.meta || '', m.steps || [], m.avatar || '');
             });
             scrollToBottom();
         }
@@ -1614,7 +1614,17 @@
             `;
         }
 
-        function appendMessageRow(role, content, metaText, steps) {
+        let activeDotAvatar = '';
+
+        function renderAiAvatarHtml(avatarVal) {
+            const val = avatarVal || activeDotAvatar || '⚡';
+            if (window.Mog1Sprites && typeof window.Mog1Sprites.render === 'function') {
+                return window.Mog1Sprites.render(val, 24) || escapeHtml(val);
+            }
+            return escapeHtml(val);
+        }
+
+        function appendMessageRow(role, content, metaText, steps, avatarVal) {
             const chatBox = document.getElementById('chatBox');
             const row = document.createElement('div');
             row.className = `msg-row ${role === 'user' ? 'user-row' : 'ai-row'}`;
@@ -1630,7 +1640,7 @@
                 const stepsArr = Array.isArray(steps) ? steps : [];
                 const stepsHtml = stepsArr.map(s => `<details class="agent-step-card">${buildStepCardHtml(s)}</details>`).join('');
                 row.innerHTML = `
-                    <div class="avatar ai">⚡</div>
+                    <div class="avatar ai">${renderAiAvatarHtml(avatarVal)}</div>
                     <div class="msg-content-wrap">
                         <div class="agent-steps-wrap">${stepsHtml}</div>
                         <div class="msg-bubble">${formatMarkdown(content)}</div>
@@ -1697,6 +1707,7 @@
             if (typeof systemPrompt === 'string') {
                 activeSystemPrompt = systemPrompt.trim();
             }
+            activeDotAvatar = (meta && meta.avatar) ? String(meta.avatar) : '';
             syncModelDropdowns();
             const conv = getCurrentConversation();
             if (conv) conv.model = modelId;
@@ -2120,7 +2131,7 @@
                 }
             }
 
-            conv.messages.push({ role: 'assistant', content: finalContent, meta: finalMeta, steps: recordedSteps });
+            conv.messages.push({ role: 'assistant', content: finalContent, meta: finalMeta, steps: recordedSteps, avatar: activeDotAvatar || '' });
             conv.updatedAt = Date.now();
             saveConversations();
 
@@ -2415,8 +2426,9 @@
         }
     </script>
 
-    <!-- Agentic Toolkit Engine & Mini1 Dots Widget -->
+    <!-- Agentic Toolkit Engine, Cute Sprites & Mini1 Dots Widget -->
     <script src="agent_engine.js" defer></script>
+    <script src="sprites.js" defer></script>
     <script src="mini_widget.js" defer></script>
 </body>
 </html>

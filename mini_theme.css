@@ -808,3 +808,65 @@ body {
   word-break: break-word;
 }
 
+/* ==========================================================================
+   Cute SVG Sprites & Sprite Picker (.mini-sprite-*)
+   ========================================================================== */
+
+.mini-sprite-svg {
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+  transition: transform 0.16s ease;
+}
+
+.mini-dot-btn:hover .mini-sprite-svg,
+.mini1-dot-pill:hover .mini-sprite-svg {
+  animation: miniSpriteBounce 0.45s ease;
+}
+
+.mini-sprite-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: miniSpriteBlink 4.2s infinite;
+}
+
+@keyframes miniSpriteBounce {
+  0%, 100% { transform: translateY(0); }
+  45% { transform: translateY(-2.5px) scale(1.06); }
+}
+
+@keyframes miniSpriteBlink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(0.15); }
+}
+
+.mini-sprite-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+  gap: 6px;
+}
+
+.mini-sprite-btn {
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid var(--mini-border);
+  background: var(--mini-red);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.mini-sprite-btn:hover {
+  transform: translateY(-1px) scale(1.04);
+}
+
+.mini-sprite-btn.is-selected {
+  border: 2px solid var(--mini-text);
+  box-shadow: 0 0 0 2px var(--mini-surface);
+}
+
+

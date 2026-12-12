@@ -41,7 +41,7 @@
       name: 'Mog1 Chat',
       model: 'mog1-chat',
       color: '#dc2626',
-      avatar: '⚡',
+      avatar: 'sprite:spark-bot',
       systemPrompt: 'You are Mog1 Chat, a crisp, helpful Grok-style conversational assistant.'
     },
     {
@@ -49,7 +49,7 @@
       name: 'Smart Think',
       model: 'mog1-smart',
       color: '#ef4423',
-      avatar: '💡',
+      avatar: 'sprite:grok-orb',
       systemPrompt: 'You are Mog1 Smart, a fast analytical reasoning assistant. Be concise and structured.'
     },
     {
@@ -57,7 +57,7 @@
       name: 'Exact Facts',
       model: 'mog1-exact',
       color: '#2563eb',
-      avatar: '🎯',
+      avatar: 'sprite:astro-bot',
       systemPrompt: 'You are Mog1 Exact. Give precise, factual, zero-fluff answers.'
     },
     {
@@ -65,7 +65,7 @@
       name: 'Creative',
       model: 'mog1-free',
       color: '#f97316',
-      avatar: '✨',
+      avatar: 'sprite:flame-fox',
       systemPrompt: 'You are Mog1 Creative, an imaginative brainstorming and coding partner.'
     },
     {
@@ -73,7 +73,7 @@
       name: 'Qwen 7B',
       model: 'mog1-qwen-7b',
       color: '#16a34a',
-      avatar: '🧠',
+      avatar: 'sprite:cat-dot',
       systemPrompt: 'You are Mog1 Qwen 7B, a deep technical and coding assistant.'
     }
   ];
@@ -129,6 +129,13 @@
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;');
+  }
+
+  function renderAvatarHtml(avatar, size) {
+    if (window.Mog1Sprites && typeof window.Mog1Sprites.render === 'function') {
+      return window.Mog1Sprites.render(avatar || '⚡', size || 20);
+    }
+    return escapeHtml(avatar || '⚡');
   }
 
   function formatMarkdown(text) {
@@ -317,7 +324,7 @@
     var html = '<span class="mini-dock-label">⚡ Mini1</span>';
     state.dots.forEach(function (dot) {
       var activeClass = dot.id === state.activeDotId ? ' is-active' : '';
-      html += '<button type="button" class="mini-dot-btn' + activeClass + '" data-dot-id="' + escapeHtml(dot.id) + '" style="background:' + escapeHtml(dot.color) + ';" title="' + escapeHtml(dot.name + ' (' + dot.model + ')') + '">' + escapeHtml(dot.avatar || '⚡') + '</button>';
+      html += '<button type="button" class="mini-dot-btn' + activeClass + '" data-dot-id="' + escapeHtml(dot.id) + '" style="background:' + escapeHtml(dot.color) + ';" title="' + escapeHtml(dot.name + ' (' + dot.model + ')') + '">' + renderAvatarHtml(dot.avatar || '⚡', 20) + '</button>';
     });
     html += '<button type="button" class="mini-dot-add" id="miniAddDotBtn" title="Add custom Mini1 dot">+</button>';
     ui.dock.innerHTML = html;
@@ -338,7 +345,7 @@
     var dot = getActiveDot();
     if (!dot || !ui.dotBadge) return;
     ui.dotBadge.style.background = dot.color;
-    ui.dotBadge.textContent = dot.avatar || '●';
+    ui.dotBadge.innerHTML = renderAvatarHtml(dot.avatar || '⚡', 18);
     ui.dotName.textContent = dot.name;
     ui.dotModel.textContent = dot.model;
 
@@ -356,7 +363,13 @@
     }
 
     if (ui.customName) ui.customName.value = dot.name;
-    if (ui.customAvatar) ui.customAvatar.value = dot.avatar || '●';
+    if (ui.customAvatar) ui.customAvatar.value = dot.avatar || '⚡';
+    if (ui.spriteGrid) {
+      ui.spriteGrid.querySelectorAll('.mini-sprite-btn').forEach(function (sb) {
+        sb.classList.toggle('is-selected', sb.getAttribute('data-sprite') === (dot.avatar || '⚡'));
+        sb.style.background = dot.color;
+      });
+    }
     if (ui.customPrompt) ui.customPrompt.value = dot.systemPrompt || '';
     if (ui.customColors) {
       ui.customColors.querySelectorAll('.mini-color-swatch').forEach(function (sw) {
@@ -586,6 +599,14 @@
       return '<button type="button" class="mini-color-swatch" data-color="' + c.hex + '" style="background:' + c.hex + ';" title="' + c.name + '"></button>';
     }).join('');
 
+    var spriteOpts = ['⚡'];
+    if (window.Mog1Sprites && Array.isArray(window.Mog1Sprites.LIST)) {
+      window.Mog1Sprites.LIST.forEach(function (sp) { spriteOpts.push('sprite:' + sp.id); });
+    }
+    var spriteGridHtml = spriteOpts.map(function (val) {
+      return '<button type="button" class="mini-sprite-btn" data-sprite="' + escapeHtml(val) + '" title="' + escapeHtml(val) + '">' + renderAvatarHtml(val, 20) + '</button>';
+    }).join('');
+
     root.innerHTML = [
       '<div class="mini-panel" id="miniWidgetPanel" hidden role="dialog" aria-label="Mini1 Grok Bot">',
       '  <div class="mini-panel-header">',
@@ -625,7 +646,8 @@
       '  </div>',
       '  <div class="mini-custom-view" id="miniCustomView" hidden>',
       '    <div class="mini-field"><label>Dot Name</label><input type="text" id="miniCustomName" maxlength="28"></div>',
-      '    <div class="mini-field"><label>Avatar / Emoji</label><input type="text" id="miniCustomAvatar" maxlength="4"></div>',
+      '    <div class="mini-field"><label>Cute Sprite</label><div class="mini-sprite-grid" id="miniSpriteGrid">' + spriteGridHtml + '</div></div>',
+      '    <div class="mini-field"><label>Custom Emoji / Sprite ID</label><input type="text" id="miniCustomAvatar" maxlength="24"></div>',
       '    <div class="mini-field"><label>Color</label><div class="mini-color-row" id="miniCustomColors">' + swatchesHtml + '</div></div>',
       '    <div class="mini-field"><label>Ollama Model</label><select id="miniCustomModel"></select></div>',
       '    <div class="mini-field"><label>System Prompt / Persona</label><textarea id="miniCustomPrompt" rows="3"></textarea></div>',
@@ -658,6 +680,7 @@
     ui.messages = document.getElementById('miniWidgetMessages');
     ui.input = document.getElementById('miniWidgetInput');
     ui.customName = document.getElementById('miniCustomName');
+    ui.spriteGrid = document.getElementById('miniSpriteGrid');
     ui.customAvatar = document.getElementById('miniCustomAvatar');
     ui.customColors = document.getElementById('miniCustomColors');
     ui.customModel = document.getElementById('miniCustomModel');
@@ -714,6 +737,16 @@
         sw.classList.add('is-selected');
       });
     });
+
+    if (ui.spriteGrid) {
+      ui.spriteGrid.querySelectorAll('.mini-sprite-btn').forEach(function (sb) {
+        sb.addEventListener('click', function () {
+          ui.spriteGrid.querySelectorAll('.mini-sprite-btn').forEach(function (x) { x.classList.remove('is-selected'); });
+          sb.classList.add('is-selected');
+          ui.customAvatar.value = sb.getAttribute('data-sprite');
+        });
+      });
+    }
 
     document.getElementById('miniSaveDotBtn').addEventListener('click', function () {
       var dot = getActiveDot();
