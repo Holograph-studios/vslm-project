@@ -39,7 +39,7 @@
       name: 'Mog1 Chat',
       model: 'mog1-chat',
       color: '#dc2626',
-      avatar: '🔴',
+      avatar: '⚡',
       systemPrompt: 'You are Mog1 Chat, a crisp, helpful Grok-style conversational assistant.'
     },
     {
@@ -47,7 +47,7 @@
       name: 'Smart Think',
       model: 'mog1-smart',
       color: '#ef4423',
-      avatar: '⚡',
+      avatar: '💡',
       systemPrompt: 'You are Mog1 Smart, a fast analytical reasoning assistant. Be concise and structured.'
     },
     {
@@ -265,10 +265,10 @@
 
   function renderDock() {
     if (!ui.dock) return;
-    var html = '<span class="mini-dock-label">Mini1</span>';
+    var html = '<span class="mini-dock-label">⚡ Mini1</span>';
     state.dots.forEach(function (dot) {
       var activeClass = dot.id === state.activeDotId ? ' is-active' : '';
-      html += '<button type="button" class="mini-dot-btn' + activeClass + '" data-dot-id="' + escapeHtml(dot.id) + '" style="background:' + escapeHtml(dot.color) + ';" title="' + escapeHtml(dot.name + ' (' + dot.model + ')') + '">' + escapeHtml(dot.avatar || '●') + '</button>';
+      html += '<button type="button" class="mini-dot-btn' + activeClass + '" data-dot-id="' + escapeHtml(dot.id) + '" style="background:' + escapeHtml(dot.color) + ';" title="' + escapeHtml(dot.name + ' (' + dot.model + ')') + '">' + escapeHtml(dot.avatar || '⚡') + '</button>';
     });
     html += '<button type="button" class="mini-dot-add" id="miniAddDotBtn" title="Add custom Mini1 dot">+</button>';
     ui.dock.innerHTML = html;
@@ -541,7 +541,7 @@
       '<div class="mini-panel" id="miniWidgetPanel" hidden role="dialog" aria-label="Mini1 Grok Bot">',
       '  <div class="mini-panel-header">',
       '    <div class="mini-panel-title">',
-      '      <span class="mini-dot-badge" id="miniHeaderBadge">🔴</span>',
+      '      <span class="mini-dot-badge" id="miniHeaderBadge">⚡</span>',
       '      <div class="mini-panel-title-text">',
       '        <span class="mini-panel-name" id="miniHeaderName">Mog1 Chat</span>',
       '        <span class="mini-panel-model" id="miniHeaderModel">mog1-chat</span>',
