@@ -4,14 +4,16 @@
    - Pass-through (never cache) for Ollama APIs & tunnels so streaming works live
    ========================================================================== */
 
-var CACHE_NAME = 'mog1-pwa-v2';
+var CACHE_NAME = 'mog1-pwa-v3';
 var SHELL_ASSETS = [
   './index.html',
   './mini.html',
   './mini_theme.css',
+  './mog1_browser_models.js',
   './mini_widget.js',
   './agent_engine.js',
   './sprites.js',
+  './knowledge_base.txt',
   './manifest.json',
   './mog1_icon_192.png',
   './mog1_icon_512.png'

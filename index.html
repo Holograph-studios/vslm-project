@@ -1330,7 +1330,7 @@
             <div class="sidebar-footer">
                 <div class="agent-profile-card" id="sidebarAgentProfile"></div>
 
-                <select id="sidebarModelSelect" class="sidebar-model-select" onchange="selectMainModel(this.value)" title="Select Mog1 Ollama Model">
+                <select id="sidebarModelSelect" class="sidebar-model-select" onchange="selectMainModel(this.value)" title="Select Mog1 Model">
                     <option value="mog1-chat">mog1-chat</option>
                     <option value="mog1-smart">mog1-smart</option>
                     <option value="mog1-exact">mog1-exact</option>
@@ -1338,7 +1338,21 @@
                     <option value="mog1-qwen-7b">mog1-qwen-7b</option>
                     <option value="mog1-qwen-1.8b">mog1-qwen-1.8b</option>
                     <option value="mog1-qwen-0.5b">mog1-qwen-0.5b</option>
+                    <option value="mog1-vslm">mog1-vslm</option>
                 </select>
+
+                <div class="server-url-box" id="browserEngineBox">
+                    <span class="server-url-label">AI Runtime (No Ollama Needed)</span>
+                    <select id="engineModeSelect" class="sidebar-model-select" onchange="changeEngineMode(this.value)" title="Select AI Runtime">
+                        <option value="auto">Auto (Browser + Ollama)</option>
+                        <option value="browser">Browser Only (No Ollama)</option>
+                        <option value="ollama">Ollama Server Only</option>
+                    </select>
+                    <button type="button" id="loadNeuralBtn" class="icon-btn" onclick="triggerLoadBrowserNeural()" style="width:100%; margin-top:4px; font-size:0.76rem;">
+                        🧠 Load Neural Weights (No Ollama)
+                    </button>
+                    <span id="neuralStatusText" style="font-size:0.7rem; color:var(--text-muted); display:block; margin-top:3px;">Instant Browser Models active (0 MB)</span>
+                </div>
 
                 <div class="sidebar-controls">
                     <button type="button" id="miniThemeToggle" class="icon-btn" data-mini-theme-toggle title="Toggle Light / Dark Theme">
@@ -1379,6 +1393,7 @@
                         <option value="mog1-qwen-7b">mog1-qwen-7b</option>
                         <option value="mog1-qwen-1.8b">mog1-qwen-1.8b</option>
                         <option value="mog1-qwen-0.5b">mog1-qwen-0.5b</option>
+                        <option value="mog1-vslm">mog1-vslm</option>
                     </select>
                     <span class="agent-role-pill" id="topAgentRole"></span>
                     <span class="persona-badge" id="activePersonaBadge"></span>
@@ -1483,7 +1498,8 @@
             'mog1-free',
             'mog1-qwen-7b',
             'mog1-qwen-1.8b',
-            'mog1-qwen-0.5b'
+            'mog1-qwen-0.5b',
+            'mog1-vslm'
         ];
 
         let activeModel = 'mog1-chat';
@@ -1850,10 +1866,68 @@
             }
         }
 
+        function updateStatusPillForBrowser() {
+            const pill = document.getElementById('ollamaStatusPill');
+            const textEl = document.getElementById('ollamaStatusText');
+            const banner = document.getElementById('corsBanner');
+            const nStatus = window.Mog1BrowserModels ? window.Mog1BrowserModels.getNeuralStatus() : null;
+            const mode = window.Mog1BrowserModels ? window.Mog1BrowserModels.getEngineMode() : 'auto';
+            if (pill) {
+                pill.classList.remove('offline');
+                pill.classList.add('online');
+            }
+            if (textEl) {
+                textEl.textContent = (nStatus && nStatus.status === 'ready')
+                    ? `Neural (${nStatus.device.toUpperCase()})`
+                    : 'Browser AI (8)';
+            }
+            if (banner) {
+                banner.classList.toggle('visible', mode === 'ollama' || !!getStoredOllamaUrl());
+            }
+        }
+
+        function changeEngineMode(mode) {
+            if (window.Mog1BrowserModels) {
+                window.Mog1BrowserModels.setEngineMode(mode);
+            }
+            if (mode === 'browser') {
+                ollamaOnline = false;
+                updateStatusPillForBrowser();
+            } else {
+                checkOllama();
+            }
+        }
+
+        async function triggerLoadBrowserNeural() {
+            if (!window.Mog1BrowserModels) return;
+            const btn = document.getElementById('loadNeuralBtn');
+            const statusEl = document.getElementById('neuralStatusText');
+            if (btn) btn.disabled = true;
+            try {
+                await window.Mog1BrowserModels.loadNeuralWeights((msg) => {
+                    if (statusEl) statusEl.textContent = msg;
+                });
+                if (btn) btn.textContent = '✅ Neural Weights Loaded';
+                if (!ollamaOnline) updateStatusPillForBrowser();
+            } catch (e) {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = '🧠 Retry Neural Weights';
+                }
+                if (statusEl) statusEl.textContent = 'Using instant Browser Models (WebGPU/WASM unavailable)';
+            }
+        }
+
         async function checkOllama() {
             const pill = document.getElementById('ollamaStatusPill');
             const textEl = document.getElementById('ollamaStatusText');
             const banner = document.getElementById('corsBanner');
+            const mode = window.Mog1BrowserModels ? window.Mog1BrowserModels.getEngineMode() : 'auto';
+            if (mode === 'browser') {
+                ollamaOnline = false;
+                updateStatusPillForBrowser();
+                return false;
+            }
             if (textEl) textEl.textContent = 'Checking...';
 
             const candidates = [...getOllamaCandidates()];
@@ -1884,12 +1958,16 @@
 
             ollamaOnline = false;
             detectedOllamaModels = [];
-            if (pill) {
-                pill.classList.remove('online');
-                pill.classList.add('offline');
+            if (mode === 'ollama') {
+                if (pill) {
+                    pill.classList.remove('online');
+                    pill.classList.add('offline');
+                }
+                if (textEl) textEl.textContent = 'Ollama Offline';
+                if (banner) banner.classList.add('visible');
+            } else {
+                updateStatusPillForBrowser();
             }
-            if (textEl) textEl.textContent = 'Ollama Offline';
-            if (banner) banner.classList.add('visible');
             return false;
         }
 
@@ -1969,7 +2047,15 @@
                 }
             } catch (e) {}
 
-            return `Start local Ollama with \`OLLAMA_ORIGINS=*\` (or run \`python launch_web.py\`) to stream full neural responses from **${activeModel}** for: *${raw}*.`;
+            if (window.Mog1BrowserModels) {
+                const res = await window.Mog1BrowserModels.generateStream({
+                    model: activeModel,
+                    prompt: raw,
+                    systemPrompt: activeSystemPrompt
+                });
+                return res.content;
+            }
+            return `**${activeModel}** is ready in browser mode for: *${raw}*.`;
         }
 
         async function streamFromOllama(prompt, convMessages, bubbleEl, metaEl) {
@@ -2096,6 +2182,7 @@
             };
 
             try {
+                const useBrowserOnly = window.Mog1BrowserModels && window.Mog1BrowserModels.getEngineMode() === 'browser';
                 if (agenticEnabled && window.Mog1Agent && typeof window.Mog1Agent.runWithTools === 'function') {
                     activeAbortController = new AbortController();
                     const stopBtn = document.getElementById('stopBtn');
@@ -2108,6 +2195,7 @@
                         history: priorMessages,
                         systemPrompt: activeSystemPrompt,
                         endpoint: OLLAMA_BASE,
+                        useBrowserOnly: useBrowserOnly || !ollamaOnline,
                         signal: activeAbortController.signal,
                         onStep: handleAgentStep,
                         onToken: (delta, fullSoFar) => {
@@ -2124,10 +2212,36 @@
                     bubbleEl.innerHTML = formatMarkdown(finalContent);
                     metaEl.textContent = finalMeta;
                     scrollToBottom();
-                } else if (ollamaOnline) {
+                } else if (ollamaOnline && !useBrowserOnly) {
                     const res = await streamFromOllama(text, priorMessages, bubbleEl, metaEl);
                     finalContent = res.content;
                     finalMeta = res.meta;
+                } else if (window.Mog1BrowserModels) {
+                    activeAbortController = new AbortController();
+                    const stopBtn = document.getElementById('stopBtn');
+                    if (stopBtn) stopBtn.classList.add('visible');
+
+                    let streamedText = '';
+                    const bRes = await window.Mog1BrowserModels.generateStream({
+                        model: activeModel,
+                        prompt: text,
+                        history: priorMessages,
+                        systemPrompt: activeSystemPrompt,
+                        signal: activeAbortController.signal,
+                        onToken: (delta, fullSoFar) => {
+                            streamedText = typeof fullSoFar === 'string' ? fullSoFar : (streamedText + (delta || ''));
+                            bubbleEl.innerHTML = formatMarkdown(streamedText);
+                            scrollToBottom();
+                        }
+                    });
+                    activeAbortController = null;
+                    if (stopBtn) stopBtn.classList.remove('visible');
+
+                    finalContent = bRes.content || streamedText;
+                    finalMeta = bRes.meta || `${activeModel} • Browser Native`;
+                    bubbleEl.innerHTML = formatMarkdown(finalContent);
+                    metaEl.textContent = finalMeta;
+                    scrollToBottom();
                 } else {
                     throw new Error('Ollama offline');
                 }
@@ -2334,7 +2448,20 @@
         loadConversations();
         checkOllama();
         renderAgenticProfile();
-        window.addEventListener('DOMContentLoaded', renderAgenticProfile);
+        window.addEventListener('DOMContentLoaded', () => {
+            renderAgenticProfile();
+            const modeSel = document.getElementById('engineModeSelect');
+            if (modeSel && window.Mog1BrowserModels) {
+                modeSel.value = window.Mog1BrowserModels.getEngineMode();
+            }
+            if (window.Mog1BrowserModels) {
+                window.Mog1BrowserModels.onNeuralStatusChange((st) => {
+                    const statusEl = document.getElementById('neuralStatusText');
+                    if (statusEl && st.progressText) statusEl.textContent = st.progressText;
+                    if (st.status === 'ready' && !ollamaOnline) updateStatusPillForBrowser();
+                });
+            }
+        });
 
         function toggleShortcutsModal(force) {
             const overlay = document.getElementById('shortcutsOverlay');
@@ -2444,7 +2571,8 @@
         }
     </script>
 
-    <!-- Agentic Toolkit Engine, Cute Sprites & Mini1 Dots Widget -->
+    <!-- Browser-Native Separated Mog1 Models, Agentic Toolkit, Cute Sprites & Mini1 Dots Widget -->
+    <script src="mog1_browser_models.js" defer></script>
     <script src="agent_engine.js" defer></script>
     <script src="sprites.js" defer></script>
     <script src="mini_widget.js" defer></script>

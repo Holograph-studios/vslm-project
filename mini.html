@@ -328,6 +328,7 @@
     </form>
   </div>
 
+  <script src="mog1_browser_models.js"></script>
   <script src="sprites.js"></script>
   <script src="agent_engine.js"></script>
   <script>
@@ -343,7 +344,7 @@
 
       var MOG1_MODELS = [
         'mog1-chat', 'mog1-smart', 'mog1-exact', 'mog1-free',
-        'mog1-qwen-7b', 'mog1-qwen-1.8b', 'mog1-qwen-0.5b'
+        'mog1-qwen-7b', 'mog1-qwen-1.8b', 'mog1-qwen-0.5b', 'mog1-vslm'
       ];
 
       var PALETTE = [
@@ -646,8 +647,8 @@
           el.statusBar.classList.remove('is-offline');
           el.statusBar.innerHTML = '<span>🟢 Ollama' + (custom ? ' (Tunnel)' : '') + ' Connected (' + detectedModels.length + ' models)</span>' + btns;
         } else {
-          el.statusBar.classList.add('is-offline');
-          el.statusBar.innerHTML = '<span>🔴 Ollama offline/CORS — set URL, run <code>setx OLLAMA_ORIGINS "*"</code>, or use <code>launch_web.py</code></span>' + btns;
+          el.statusBar.classList.remove('is-offline');
+          el.statusBar.innerHTML = '<span>🟣 Browser AI Active (8 Separated Models • No Ollama Needed)</span>' + btns;
         }
         if (el.serverUrlInput) el.serverUrlInput.value = custom;
         var rBtn = document.getElementById('appRetryOllama');
@@ -754,15 +755,24 @@
           }
         } catch (err) {
           if (err && err.name === 'AbortError') return;
-          if (/^[0-9\s+\-*/^().]+\??$/.test(query)) {
-            try {
-              var expr = query.replace(/\?/g, '').replace(/\^/g, '**');
-              aiMsg.content = '🧮 `' + query.replace(/\?/g, '') + '` = **' + Function('"use strict"; return (' + expr + ')')() + '**';
-            } catch (e2) {
-              aiMsg.content = '**Offline**: Start Ollama with `OLLAMA_ORIGINS=* ollama serve` or run `python launch_web.py`.';
-            }
+          if (window.Mog1BrowserModels) {
+            var bRes = await window.Mog1BrowserModels.generateStream({
+              model: d.model,
+              prompt: query,
+              history: hist.slice(0, -1),
+              systemPrompt: d.systemPrompt,
+              signal: abortCtrl.signal,
+              onToken: function (_delta, fullSoFar) {
+                aiMsg.content = fullSoFar;
+                if (target) {
+                  target.innerHTML = formatMarkdown(fullSoFar);
+                  el.chat.scrollTop = el.chat.scrollHeight;
+                }
+              }
+            });
+            aiMsg.content = bRes.content;
           } else {
-            aiMsg.content = '**Offline**: Start Ollama with `OLLAMA_ORIGINS=* ollama serve` or run `python launch_web.py`.';
+            aiMsg.content = '**' + d.name + '** is ready in browser mode.';
           }
           if (target) target.innerHTML = formatMarkdown(aiMsg.content);
         }

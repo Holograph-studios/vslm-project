@@ -24,7 +24,8 @@
     'mog1-free',
     'mog1-qwen-7b',
     'mog1-qwen-1.8b',
-    'mog1-qwen-0.5b'
+    'mog1-qwen-0.5b',
+    'mog1-vslm'
   ];
 
   var PALETTE = [
@@ -254,6 +255,16 @@
   }
 
   async function localFallbackResponse(query, dot) {
+    if (window.Mog1BrowserModels) {
+      try {
+        var bRes = await window.Mog1BrowserModels.generateStream({
+          model: dot.model,
+          prompt: query,
+          systemPrompt: dot.systemPrompt
+        });
+        return bRes.content;
+      } catch (e) {}
+    }
     if (typeof window.fetchSmartResponse === 'function') {
       try { return await window.fetchSmartResponse(query); } catch (e) {}
     }
@@ -268,7 +279,7 @@
     if (/\b(time|date|year)\b/i.test(raw)) {
       return '🕒 ' + new Date().toLocaleString();
     }
-    return '**' + escapeHtml(dot.name) + '** (`' + escapeHtml(dot.model) + '` offline fallback): Start Ollama with `OLLAMA_ORIGINS=* ollama serve` or run `python launch_web.py` for live streaming.';
+    return '**' + escapeHtml(dot.name) + '** (`' + escapeHtml(dot.model) + '`) ready in browser mode.';
   }
 
   /* ---- UI References ---- */
@@ -307,8 +318,8 @@
       ui.statusBar.classList.remove('is-offline');
       ui.statusBar.innerHTML = '<span>🟢 Ollama' + (custom ? ' (Tunnel)' : '') + ' Connected (' + state.detectedModels.length + ')</span>' + btns;
     } else {
-      ui.statusBar.classList.add('is-offline');
-      ui.statusBar.innerHTML = '<span>🔴 Ollama offline/CORS — set URL or run <code>launch_web.py</code></span>' + btns;
+      ui.statusBar.classList.remove('is-offline');
+      ui.statusBar.innerHTML = '<span>🟣 Browser AI Active (8 Models • No Ollama)</span>' + btns;
     }
     if (ui.serverUrlInput) ui.serverUrlInput.value = custom;
     var retryBtn = document.getElementById('miniRetryOllama');

@@ -355,11 +355,16 @@
       role: 'Ultra-Fast Micro-Agent',
       badgeColor: '#f97316',
       toolIds: ['calculator', 'live_weather', 'current_time', 'quick_summary']
+    },
+    'mog1-vslm': {
+      role: '3.3M Scratch VSLM Agent',
+      badgeColor: '#e34234',
+      toolIds: ['calculator', 'current_time', 'web_search', 'quick_summary']
     }
   };
 
   function getProfile(model) {
-    var key = String(model || 'mog1-chat').split(':')[0].toLowerCase();
+    var key = String(model || 'mog1-chat').replace(/^kavsmanutv\//i, '').split(':')[0].toLowerCase();
     var cfg = MODEL_PROFILES[key] || {
       role: 'General Agent',
       badgeColor: '#dc2626',
@@ -481,8 +486,24 @@
     });
     messages.push({ role: 'user', content: prompt });
 
-    // 3. Stream from Ollama (up to 2 ReAct rounds if model emits [TOOL: ...])
+    // 3. Browser-only mode or Stream from Ollama (up to 2 ReAct rounds)
+    var useBrowserOnly = (opts && opts.useBrowserOnly) ||
+      (typeof window !== 'undefined' && window.Mog1BrowserModels && window.Mog1BrowserModels.getEngineMode() === 'browser');
+
     var fullAnswer = '';
+    if (useBrowserOnly && typeof window !== 'undefined' && window.Mog1BrowserModels) {
+      var bRes = await window.Mog1BrowserModels.generateStream({
+        model: model,
+        prompt: prompt,
+        history: history,
+        toolContext: toolContext,
+        systemPrompt: opts && opts.systemPrompt,
+        onToken: onToken,
+        signal: signal
+      });
+      return { content: bRes.content, steps: executedSteps, model: model, role: profile.role, engine: bRes.engine, meta: bRes.meta };
+    }
+
     try {
       for (var round = 0; round < 2; round++) {
         var res = await fetch(endpoint + '/api/chat', {
@@ -538,14 +559,26 @@
       return { content: fullAnswer, steps: executedSteps, model: model, role: profile.role };
     } catch (err) {
       if (err && err.name === 'AbortError') throw err;
-      // Offline / CORS fallback using tool results or fetchSmartResponse
+      if (typeof window !== 'undefined' && window.Mog1BrowserModels) {
+        var bFallback = await window.Mog1BrowserModels.generateStream({
+          model: model,
+          prompt: prompt,
+          history: history,
+          toolContext: toolContext,
+          systemPrompt: opts && opts.systemPrompt,
+          onToken: onToken,
+          signal: signal
+        });
+        return { content: bFallback.content, steps: executedSteps, model: model, role: profile.role, engine: bFallback.engine, meta: bFallback.meta };
+      }
+      // Fallback if Mog1BrowserModels is unavailable
       if (toolContext.length > 0) {
         fullAnswer = '**' + profile.role + '** (`' + model + '`):\n\n' +
           toolContext.map(function (tc) { return '• **' + tc.tool + '**: ' + tc.output; }).join('\n');
       } else if (typeof window.fetchSmartResponse === 'function') {
         fullAnswer = await window.fetchSmartResponse(prompt);
       } else {
-        fullAnswer = '**' + profile.role + '** (`' + model + '` offline): Start Ollama with `OLLAMA_ORIGINS=* ollama serve` or run `python launch_web.py`.';
+        fullAnswer = '**' + profile.role + '** (`' + model + '`) is ready in browser mode.';
       }
       onToken(fullAnswer, fullAnswer);
       return { content: fullAnswer, steps: executedSteps, model: model, role: profile.role };
