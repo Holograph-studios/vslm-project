@@ -120,7 +120,28 @@ Generate answers programmatically for any prompt:
 python generate.py
 ```
 
----
+### 4. Ollama
+
+Install ollama from this link [ollama download](https://ollama.com/download)
+
+after that installation type
+
+```bash
+ollama
+```
+then if you see the command working very good!
+
+Now you need to go to [kavsmanutv](https://ollama.com/kavsmanutv)
+
+choose any mog1 model and use this command
+
+```bash
+
+ollama pull <your_mog1_model>
+```
+(replace <your_mog1_model> with the mog1 model u want!) 
+
+Use the ollama desktop app or terminal to use it! (not forcing u)
 
 ## 📜 License
 This project is licensed under the [MIT License](LICENSE).
@@ -128,4 +149,42 @@ This project is licensed under the [MIT License](LICENSE).
 ### Thank You for viewing this awesome 1 month project i made long back
 
 ~ The Mog1 team (part of Holograph studios)
-##### If these projects made young developers inspired too! Im happy to see your same projects like mine! 
+
+# Announcement to make 📢
+
+Mog1 is on Ollama as seperate models ungrouped into 8 models including the vslm model which is not gonna be the default we are sad that mog1-vslm isnt accurate and not good for normal use but our mog1 models trained under qwen's weights is great for normal use 
+
+Using ollama u can experience freely on the ollama desktop app and get access everytime 
+
+The updated readme is already live 
+
+we also have the benchmarks and for that we are releasing the excel file for the comparison of every mog1 model we have made 
+
+here is the screenshot of how every mog1 model had performed
+
+<img width="1666" height="345" alt="image" src="https://github.com/user-attachments/assets/4a1836d3-b7ad-4b9b-b539-769272dff306" />
+
+also here are the timings and the links
+
+<img width="715" height="339" alt="image" src="https://github.com/user-attachments/assets/69d4b40c-06b5-4b75-b5fb-e0aff3c81a3a" />
+
+We discontinued mog1-vslm and removed it from ollama's public model library
+
+Farewell mog1-vslm the foundation of our other mog1 models (also the mog1-vslm code is not deleted its in the code!)
+
+
+##### If this project made young developers inspired too! Im happy to see your same projects like mine! 🖥️
+##### Show your support by clicking the star button ⭐
+
+
+For this sake of copyright we will put the ascii logo of Mog1
+
+```
+ __  __   ___    ____  _ 
+|  \/  | / _ \  / ___|/ |
+| |\/| || | | || |  _ | |
+| |  | || |_| || |_| || |  Series
+|_|  |_| \___/  \____||_|
+```
+
+thanks!
