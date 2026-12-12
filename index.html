@@ -3,10 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#dc2626">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>⚡ Mog1 AI — Chat</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="mog1_icon_192.png">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23dc2626'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='38'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E">
 
     <!-- Google Fonts -->
@@ -707,8 +713,46 @@
         /* Sticky Bottom Composer */
         .composer-wrap {
             flex-shrink: 0;
-            padding: 10px 16px 18px;
+            padding: 10px 16px max(18px, env(safe-area-inset-bottom));
             background: linear-gradient(to top, var(--bg) 70%, transparent);
+        }
+
+        .install-btn {
+            border-color: var(--mog-red);
+            color: var(--mog-red);
+            background: var(--mog-red-soft);
+            font-weight: 600;
+        }
+
+        .install-btn:hover {
+            background: var(--mog-red);
+            color: #ffffff;
+        }
+
+        .install-btn.hidden {
+            display: none;
+        }
+
+        .install-toast {
+            position: fixed;
+            bottom: max(84px, calc(72px + env(safe-area-inset-bottom)));
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--surface);
+            color: var(--text);
+            border: 1px solid var(--mog-red);
+            border-radius: 12px;
+            padding: 10px 16px;
+            font-size: 0.82rem;
+            box-shadow: var(--shadow-md);
+            z-index: 150;
+            max-width: min(92vw, 420px);
+            text-align: center;
+            display: none;
+        }
+
+        .install-toast.visible {
+            display: block;
         }
 
         .composer {
@@ -1131,12 +1175,25 @@
             }
 
             .model-select-top {
-                max-width: 138px;
-                padding: 0 8px;
-                font-size: 0.75rem;
+                max-width: 116px;
+                padding: 0 7px;
+                font-size: 0.74rem;
+            }
+
+            .agent-role-pill,
+            .persona-badge {
+                display: none !important;
+            }
+
+            .server-url-input {
+                font-size: 16px;
             }
 
             .ollama-pill span#ollamaStatusText {
+                display: none;
+            }
+
+            .install-app-suffix {
                 display: none;
             }
 
@@ -1161,6 +1218,20 @@
             .msg-bubble {
                 padding: 10px 12px;
                 font-size: 0.92rem;
+            }
+
+            .icon-btn,
+            .tool-btn,
+            .send-btn,
+            .stop-btn,
+            .ollama-pill {
+                min-height: 40px;
+            }
+
+            .chip {
+                min-height: 40px;
+                display: inline-flex;
+                align-items: center;
             }
 
             .composer-wrap {
@@ -1314,6 +1385,9 @@
                 </div>
 
                 <div class="topbar-right">
+                    <button type="button" id="installAppBtn" class="icon-btn install-btn" onclick="installMog1App()" title="Install Mog1 AI App">
+                        📲 Install<span class="install-app-suffix"> App</span>
+                    </button>
                     <button type="button" id="ollamaStatusPill" class="ollama-pill" onclick="checkOllama()" title="Click to check local Ollama (localhost:11434)">
                         <span class="dot"></span>
                         <span id="ollamaStatusText">Checking Ollama...</span>
@@ -1393,6 +1467,7 @@
 
     <!-- Persistent Mini1 Dots Dock Mount -->
     <div id="mini-widget-root"></div>
+    <div id="installToast" class="install-toast" role="status"></div>
 
     <script>
         let OLLAMA_BASE = ((location.hostname === 'localhost' || location.hostname === '127.0.0.1') && location.port !== '11434')
@@ -2287,6 +2362,57 @@
                 }
             }
         });
+        // PWA Service Worker & Install App Prompt
+        let deferredInstallPrompt = null;
+        const installBtn = document.getElementById('installAppBtn');
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        if (isStandalone && installBtn) {
+            installBtn.classList.add('hidden');
+        }
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
+        }
+
+        window.addEventListener('beforeinstallprompt', function(e) {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            if (installBtn) installBtn.classList.remove('hidden');
+        });
+
+        window.addEventListener('appinstalled', function() {
+            deferredInstallPrompt = null;
+            if (installBtn) installBtn.classList.add('hidden');
+        });
+
+        function showInstallToast(msg) {
+            const toast = document.getElementById('installToast');
+            if (!toast) return;
+            toast.textContent = msg;
+            toast.classList.add('visible');
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => toast.classList.remove('visible'), 5200);
+        }
+
+        async function installMog1App() {
+            if (deferredInstallPrompt) {
+                deferredInstallPrompt.prompt();
+                try {
+                    const choice = await deferredInstallPrompt.userChoice;
+                    if (choice && choice.outcome === 'accepted' && installBtn) {
+                        installBtn.classList.add('hidden');
+                    }
+                } catch (e) {}
+                deferredInstallPrompt = null;
+                return;
+            }
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+            if (isIOS) {
+                showInstallToast('On iPhone/iPad: tap Share (□↑) then "Add to Home Screen" to install Mog1 AI.');
+            } else {
+                showInstallToast('Open your browser menu (⋮ or ⋯) and select "Install Mog1 AI" or "Add to Home screen".');
+            }
+        }
     </script>
 
     <!-- Agentic Toolkit Engine & Mini1 Dots Widget -->

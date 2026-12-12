@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#dc2626">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="mog1_icon_192.png">
   <title>⚡ Mini1 — Mog1 Dots + Grok Bot</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -236,14 +240,16 @@
 
     .mini1-composer input:focus { border-color: var(--mini-red); }
 
-    @media (max-width: 560px) {
-      body { padding: 0; }
-      .mini1-app { max-height: 100dvh; border-radius: 0; border: none; }
+    @media (max-width: 640px) {
+      body { padding: 0; overflow-x: hidden; }
+      .mini1-app { max-height: 100dvh; border-radius: 0; border: none; overflow-x: hidden; }
       .mini1-header { padding: 8px 10px; flex-wrap: wrap; gap: 6px; }
-      .mini1-header-actions { gap: 4px; }
-      .mini1-header-actions .mini-btn { padding: 6px 8px; font-size: 0.76rem; }
+      .mini1-header-actions { gap: 4px; flex-wrap: wrap; }
+      .mini1-header-actions .mini-btn { padding: 6px 10px; font-size: 0.78rem; min-height: 40px; }
       .mini1-custom-drawer { grid-template-columns: 1fr; }
-      .mini1-composer { padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); }
+      .mini1-composer { padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px)); }
+      .mini1-composer input,
+      .mini1-composer button { min-height: 40px; }
       .mini1-composer input,
       .mini-field input,
       .mini-field select,
@@ -265,6 +271,7 @@
         <span class="mini-pill" id="appModelBadge">mog1-chat</span>
       </div>
       <div class="mini1-header-actions">
+        <button type="button" class="mini-btn mini-btn-primary" id="appInstallBtn" hidden title="Install Mog1 App">📲 Install</button>
         <button type="button" class="mini-btn" id="appCustomBtn" title="Customize active dot (Esc to close)">⚙ Dot</button>
         <button type="button" class="mini-btn" id="appThemeBtn" title="Toggle Light/Dark (Ctrl+Shift+L)">🌙</button>
         <button type="button" class="mini-btn" id="appClearBtn" title="Clear chat (Ctrl+Shift+K)">Clear</button>
@@ -794,6 +801,32 @@
       syncActiveDot();
       renderChat();
       checkOllama();
+
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      }
+
+      var deferredPrompt = null;
+      var installBtn = document.getElementById('appInstallBtn');
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (installBtn) installBtn.removeAttribute('hidden');
+      });
+      if (installBtn) {
+        installBtn.addEventListener('click', function () {
+          if (!deferredPrompt) return;
+          deferredPrompt.prompt();
+          deferredPrompt.userChoice.finally(function () {
+            deferredPrompt = null;
+            installBtn.setAttribute('hidden', '');
+          });
+        });
+      }
+      window.addEventListener('appinstalled', function () {
+        deferredPrompt = null;
+        if (installBtn) installBtn.setAttribute('hidden', '');
+      });
     })();
   </script>
 </body>

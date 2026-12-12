@@ -176,7 +176,7 @@ body {
 #mini-widget-root {
   position: fixed;
   right: 18px;
-  bottom: 18px;
+  bottom: calc(18px + env(safe-area-inset-bottom));
   z-index: 9999;
   font-family: var(--mini-font);
   color: var(--mini-text);
@@ -192,6 +192,7 @@ body {
   max-width: calc(100vw - 24px);
   height: 520px;
   max-height: calc(100vh - 96px);
+  max-height: calc(100dvh - 96px);
   background: var(--mini-surface);
   border: 1px solid var(--mini-border-strong);
   border-radius: 18px;
@@ -646,14 +647,44 @@ body {
   color: var(--mini-red);
 }
 
-@media (max-width: 480px) {
+@media (max-width: 768px) {
+  .mini-panel-input input,
+  .mini-field input,
+  .mini-field select,
+  .mini-field textarea {
+    font-size: 16px;
+  }
+
+  .mini-dot-btn,
+  .mini-dot-add,
+  .mini-icon-btn,
+  .mini-btn,
+  .mini-tab-btn,
+  .mini-host-btn {
+    touch-action: manipulation;
+  }
+}
+
+@media (max-width: 640px) {
   #mini-widget-root {
-    right: 12px;
-    bottom: 12px;
+    right: 10px;
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
   }
   .mini-panel {
-    width: calc(100vw - 24px);
-    height: 72vh;
+    width: calc(100vw - 20px);
+    height: 68dvh;
+    max-height: calc(100dvh - 130px);
+  }
+  .mini-dots-dock {
+    max-width: calc(100vw - 20px);
+    padding: 5px 8px;
+    gap: 6px;
+  }
+  .mini-dot-btn,
+  .mini-dot-add,
+  .mini-icon-btn {
+    min-width: 40px;
+    min-height: 40px;
   }
 }
 

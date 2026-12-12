@@ -1,0 +1,24 @@
+{
+  "name": "⚡ Mog1 AI",
+  "short_name": "Mog1 AI",
+  "description": "Mog1 AI — ChatGPT/Claude-style neural chat, Mini1 Dots & agentic Ollama tools",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#dc2626",
+  "background_color": "#ffffff",
+  "icons": [
+    {
+      "src": "mog1_icon_192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "mog1_icon_512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
