@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>⚡ Mini1 — Mog1 Dots + Grok Bot</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -239,7 +239,20 @@
     @media (max-width: 560px) {
       body { padding: 0; }
       .mini1-app { max-height: 100dvh; border-radius: 0; border: none; }
+      .mini1-header { padding: 8px 10px; flex-wrap: wrap; gap: 6px; }
+      .mini1-header-actions { gap: 4px; }
+      .mini1-header-actions .mini-btn { padding: 6px 8px; font-size: 0.76rem; }
       .mini1-custom-drawer { grid-template-columns: 1fr; }
+      .mini1-composer { padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); }
+      .mini1-composer input,
+      .mini-field input,
+      .mini-field select,
+      .mini-field textarea { font-size: 16px; }
+      .mini-btn { touch-action: manipulation; }
+    }
+
+    @media (max-width: 420px) {
+      #appModelBadge { display: none; }
     }
   </style>
 </head>
@@ -304,7 +317,8 @@
     (function () {
       'use strict';
 
-      var OLLAMA_BASE = 'http://localhost:11434';
+      var DIRECT_OLLAMA = 'http://localhost:11434';
+      var OLLAMA_BASE = DIRECT_OLLAMA;
       var THEME_KEY = 'mog1_theme';
       var DOTS_KEY = 'mog1_mini1_dots_v1';
       var ACTIVE_DOT_KEY = 'mog1_mini1_active_dot';
@@ -514,18 +528,40 @@
         el.chat.scrollTop = el.chat.scrollHeight;
       }
 
+      function getOllamaCandidates() {
+        var list = [];
+        if (window.location) {
+          var h = window.location.hostname;
+          if ((h === 'localhost' || h === '127.0.0.1') && window.location.port !== '11434') {
+            list.push(window.location.origin + '/ollama');
+          }
+        }
+        list.push(DIRECT_OLLAMA);
+        return list;
+      }
+
       async function checkOllama() {
-        try {
-          var res = await fetch(OLLAMA_BASE + '/api/tags');
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          var data = await res.json();
-          detectedModels = Array.isArray(data.models) ? data.models.map(function (m) { return m.name; }) : [];
+        var candidates = getOllamaCandidates();
+        var connected = false;
+        detectedModels = [];
+        for (var i = 0; i < candidates.length; i++) {
+          var base = candidates[i];
+          try {
+            var res = await fetch(base + '/api/tags');
+            if (!res.ok) continue;
+            var data = await res.json();
+            OLLAMA_BASE = base;
+            connected = true;
+            detectedModels = Array.isArray(data.models) ? data.models.map(function (m) { return m.name; }) : [];
+            break;
+          } catch (e) {}
+        }
+        if (connected) {
           el.statusBar.classList.remove('is-offline');
           el.statusBar.innerHTML = '<span>🟢 Ollama Connected (' + detectedModels.length + ' local models)</span><button type="button" class="mini-host-btn" id="appRetryOllama">↻</button>';
-        } catch (e) {
-          detectedModels = [];
+        } else {
           el.statusBar.classList.add('is-offline');
-          el.statusBar.innerHTML = '<span>🔴 Ollama offline/CORS — run <code>OLLAMA_ORIGINS=*</code> or <code>python launch_web.py</code></span><button type="button" class="mini-host-btn" id="appRetryOllama">Retry</button>';
+          el.statusBar.innerHTML = '<span>🔴 Ollama offline/CORS — run <code>setx OLLAMA_ORIGINS "*"</code> + restart Ollama tray, or use <code>launch_web.py</code></span><button type="button" class="mini-host-btn" id="appRetryOllama">Retry</button>';
         }
         var rBtn = document.getElementById('appRetryOllama');
         if (rBtn) rBtn.addEventListener('click', checkOllama);

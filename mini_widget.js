@@ -9,7 +9,8 @@
 (function () {
   'use strict';
 
-  var OLLAMA_BASE = 'http://localhost:11434';
+  var DIRECT_OLLAMA = 'http://localhost:11434';
+  var OLLAMA_BASE = DIRECT_OLLAMA;
   var THEME_KEY = 'mog1_theme';
   var MODE_KEY = 'mog1_mini_mode';
   var DOTS_KEY = 'mog1_mini1_dots_v1';
@@ -174,18 +175,35 @@
   }
 
   /* ---- Ollama Connectivity & Streaming ---- */
+  function getOllamaCandidates() {
+    var list = [];
+    if (typeof window !== 'undefined' && window.location) {
+      var h = window.location.hostname;
+      if ((h === 'localhost' || h === '127.0.0.1') && window.location.port !== '11434') {
+        list.push(window.location.origin + '/ollama');
+      }
+    }
+    list.push(DIRECT_OLLAMA);
+    return list;
+  }
+
   async function checkOllama() {
-    try {
-      var res = await fetch(OLLAMA_BASE + '/api/tags', { method: 'GET' });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      var data = await res.json();
-      state.ollamaOnline = true;
-      state.detectedModels = Array.isArray(data.models)
-        ? data.models.map(function (m) { return m.name; })
-        : [];
-    } catch (e) {
-      state.ollamaOnline = false;
-      state.detectedModels = [];
+    var candidates = getOllamaCandidates();
+    state.ollamaOnline = false;
+    state.detectedModels = [];
+    for (var i = 0; i < candidates.length; i++) {
+      var base = candidates[i];
+      try {
+        var res = await fetch(base + '/api/tags', { method: 'GET' });
+        if (!res.ok) continue;
+        var data = await res.json();
+        OLLAMA_BASE = base;
+        state.ollamaOnline = true;
+        state.detectedModels = Array.isArray(data.models)
+          ? data.models.map(function (m) { return m.name; })
+          : [];
+        break;
+      } catch (e) {}
     }
     renderStatusBar();
     populateModelSelect();
@@ -243,7 +261,7 @@
       ui.statusBar.innerHTML = '<span>🟢 Ollama Connected (' + state.detectedModels.length + ' models)</span><button type="button" class="mini-host-btn" id="miniRetryOllama">↻</button>';
     } else {
       ui.statusBar.classList.add('is-offline');
-      ui.statusBar.innerHTML = '<span>🔴 Ollama offline/CORS — run <code>OLLAMA_ORIGINS=*</code> or <code>launch_web.py</code></span><button type="button" class="mini-host-btn" id="miniRetryOllama">Retry</button>';
+      ui.statusBar.innerHTML = '<span>🔴 Ollama offline/CORS — run <code>setx OLLAMA_ORIGINS "*"</code> + restart Ollama tray, or use <code>launch_web.py</code></span><button type="button" class="mini-host-btn" id="miniRetryOllama">Retry</button>';
     }
     var retryBtn = document.getElementById('miniRetryOllama');
     if (retryBtn) retryBtn.addEventListener('click', checkOllama);

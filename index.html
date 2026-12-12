@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
@@ -113,8 +113,22 @@
         .app-shell {
             display: flex;
             height: 100vh;
-            width: 100vw;
+            height: 100dvh;
+            width: 100%;
             overflow: hidden;
+        }
+
+        .sidebar-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(2px);
+            z-index: 55;
+        }
+
+        .sidebar-backdrop.visible {
+            display: block;
         }
 
         /* Left Sidebar */
@@ -1030,21 +1044,132 @@
             margin-left: -272px;
         }
 
+        @media (hover: none) {
+            .history-del {
+                opacity: 0.7;
+            }
+        }
+
         @media (max-width: 768px) {
             .sidebar {
                 position: fixed;
                 left: 0;
                 top: 0;
                 bottom: 0;
+                width: min(280px, 82vw);
+                z-index: 60;
                 box-shadow: var(--shadow-md);
+                transform: translateX(0);
             }
 
             .sidebar.collapsed {
-                margin-left: -272px;
+                margin-left: 0;
+                transform: translateX(-100%);
+                pointer-events: none;
+            }
+
+            .topbar {
+                padding: 0 10px;
+                gap: 6px;
+            }
+
+            .topbar-left {
+                gap: 6px;
+            }
+
+            .topbar-right {
+                gap: 6px;
+                flex-shrink: 0;
+            }
+
+            .model-select-top {
+                max-width: 138px;
+                padding: 0 8px;
+                font-size: 0.75rem;
             }
 
             .ollama-pill span#ollamaStatusText {
                 display: none;
+            }
+
+            .thread-scroll {
+                padding: 14px 10px 14px;
+            }
+
+            .msg-row {
+                gap: 8px;
+            }
+
+            .avatar {
+                width: 26px;
+                height: 26px;
+                font-size: 0.68rem;
+            }
+
+            .msg-content-wrap {
+                max-width: calc(100% - 34px);
+            }
+
+            .msg-bubble {
+                padding: 10px 12px;
+                font-size: 0.92rem;
+            }
+
+            .composer-wrap {
+                padding: 8px 10px calc(12px + env(safe-area-inset-bottom));
+            }
+
+            .composer {
+                padding: 8px 10px;
+                border-radius: 14px;
+            }
+
+            .composer textarea {
+                font-size: 16px;
+            }
+
+            .composer-tools {
+                max-width: 100%;
+                overflow-x: auto;
+                flex-wrap: nowrap;
+                scrollbar-width: none;
+                padding-bottom: 2px;
+            }
+
+            .composer-tools::-webkit-scrollbar {
+                display: none;
+            }
+
+            .tool-btn,
+            .send-btn,
+            .stop-btn,
+            .icon-btn {
+                touch-action: manipulation;
+            }
+
+            .shortcuts-modal {
+                max-height: 85dvh;
+                overflow-y: auto;
+            }
+        }
+
+        @media (max-width: 520px) {
+            .agent-role-pill,
+            .persona-badge {
+                display: none !important;
+            }
+
+            .empty-state h1 {
+                font-size: 1.35rem;
+            }
+
+            .empty-state p {
+                font-size: 0.85rem;
+            }
+
+            .chip {
+                padding: 6px 11px;
+                font-size: 0.76rem;
             }
         }
     </style>
@@ -1055,6 +1180,7 @@
 <body>
 
     <div class="app-shell">
+        <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleSidebar(true)"></div>
         <!-- Collapsible Left Sidebar -->
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-header">
@@ -1144,7 +1270,7 @@
             <div class="cors-banner" id="corsBanner">
                 <div>
                     <strong>Ollama offline or blocked by CORS.</strong>
-                    Run <code>python launch_web.py</code> or <code>OLLAMA_ORIGINS=* ollama serve</code> for live streaming. Browser fallback is active.
+                    On GitHub Pages, run <code>setx OLLAMA_ORIGINS "*"</code> in PowerShell, then Quit &amp; reopen Ollama from the system tray — or run <code>python launch_web.py</code> locally. Browser fallback is active.
                 </div>
                 <button type="button" class="icon-btn" onclick="checkOllama()">Retry</button>
             </div>
@@ -1212,7 +1338,9 @@
     <div id="mini-widget-root"></div>
 
     <script>
-        const OLLAMA_BASE = 'http://localhost:11434';
+        let OLLAMA_BASE = ((location.hostname === 'localhost' || location.hostname === '127.0.0.1') && location.port !== '11434')
+            ? `${location.origin}/ollama`
+            : 'http://localhost:11434';
         const STORAGE_KEY = 'mog1_conversations_v1';
 
         const MOG1_MODELS = [
@@ -1274,6 +1402,7 @@
             currentConvId = id;
             saveConversations();
             renderThread();
+            if (window.innerWidth <= 768) toggleSidebar(true);
         }
 
         function loadConversation(id) {
@@ -1283,6 +1412,7 @@
             if (conv.model) selectMainModel(conv.model);
             renderHistoryList();
             renderThread();
+            if (window.innerWidth <= 768) toggleSidebar(true);
         }
 
         function deleteConversation(id, ev) {
@@ -1398,9 +1528,16 @@
             if (scroller) scroller.scrollTop = scroller.scrollHeight;
         }
 
-        function toggleSidebar() {
+        function toggleSidebar(forceCollapse) {
             const sb = document.getElementById('sidebar');
-            if (sb) sb.classList.toggle('collapsed');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            if (!sb) return;
+            const collapsed = typeof forceCollapse === 'boolean'
+                ? (sb.classList.toggle('collapsed', forceCollapse), forceCollapse)
+                : sb.classList.toggle('collapsed');
+            if (backdrop) {
+                backdrop.classList.toggle('visible', !collapsed && window.innerWidth <= 768);
+            }
         }
 
         function syncModelDropdowns() {
@@ -1502,37 +1639,46 @@
             }
         }
 
+        function getOllamaCandidates() {
+            const isLocalWeb = (location.hostname === 'localhost' || location.hostname === '127.0.0.1') && location.port !== '11434';
+            return isLocalWeb ? [`${location.origin}/ollama`, 'http://localhost:11434'] : ['http://localhost:11434'];
+        }
+
         async function checkOllama() {
             const pill = document.getElementById('ollamaStatusPill');
             const textEl = document.getElementById('ollamaStatusText');
             const banner = document.getElementById('corsBanner');
             if (textEl) textEl.textContent = 'Checking...';
 
-            try {
-                const res = await fetch(`${OLLAMA_BASE}/api/tags`, { method: 'GET' });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const data = await res.json();
-                detectedOllamaModels = Array.isArray(data.models) ? data.models.map(m => m.name) : [];
-                ollamaOnline = true;
-                if (pill) {
-                    pill.classList.remove('offline');
-                    pill.classList.add('online');
-                }
-                if (textEl) textEl.textContent = `Ollama (${detectedOllamaModels.length})`;
-                if (banner) banner.classList.remove('visible');
-                syncModelDropdowns();
-                return true;
-            } catch (err) {
-                ollamaOnline = false;
-                detectedOllamaModels = [];
-                if (pill) {
-                    pill.classList.remove('online');
-                    pill.classList.add('offline');
-                }
-                if (textEl) textEl.textContent = 'Ollama Offline';
-                if (banner) banner.classList.add('visible');
-                return false;
+            const candidates = getOllamaCandidates();
+            for (const base of candidates) {
+                try {
+                    const res = await fetch(`${base}/api/tags`, { method: 'GET' });
+                    if (!res.ok) continue;
+                    const data = await res.json();
+                    OLLAMA_BASE = base;
+                    detectedOllamaModels = Array.isArray(data.models) ? data.models.map(m => m.name) : [];
+                    ollamaOnline = true;
+                    if (pill) {
+                        pill.classList.remove('offline');
+                        pill.classList.add('online');
+                    }
+                    if (textEl) textEl.textContent = `Ollama (${detectedOllamaModels.length})`;
+                    if (banner) banner.classList.remove('visible');
+                    syncModelDropdowns();
+                    return true;
+                } catch (err) {}
             }
+
+            ollamaOnline = false;
+            detectedOllamaModels = [];
+            if (pill) {
+                pill.classList.remove('online');
+                pill.classList.add('offline');
+            }
+            if (textEl) textEl.textContent = 'Ollama Offline';
+            if (banner) banner.classList.add('visible');
+            return false;
         }
 
         // Direct Fact Rules Table for Built-in Browser Fallback
@@ -1968,6 +2114,9 @@
         };
 
         // Initialize on load
+        if (window.innerWidth <= 768) {
+            toggleSidebar(true);
+        }
         syncModelDropdowns();
         loadConversations();
         checkOllama();

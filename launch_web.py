@@ -2,7 +2,9 @@
 
 import argparse
 import functools
+import http.client
 import http.server
+import json
 import os
 import shutil
 import socket
@@ -115,6 +117,71 @@ def find_available_port(preferred: int = 8080) -> int:
         return int(sock.getsockname()[1])
 
 
+class QuietHandler(http.server.SimpleHTTPRequestHandler):
+    """Serve static files and proxy /ollama/* to local Ollama (127.0.0.1:11434) with streaming."""
+
+    def _send_cors_headers(self) -> None:
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+
+    def _proxy_ollama(self, method: str) -> None:
+        target_path = self.path[len("/ollama"):] or "/"
+        length = int(self.headers.get("Content-Length", "0") or "0")
+        body = self.rfile.read(length) if length > 0 else None
+        headers = {}
+        if self.headers.get("Content-Type"):
+            headers["Content-Type"] = self.headers["Content-Type"]
+
+        conn = http.client.HTTPConnection("127.0.0.1", 11434, timeout=120)
+        try:
+            conn.request(method, target_path, body=body, headers=headers)
+            resp = conn.getresponse()
+            self.send_response(resp.status)
+            self.send_header("Content-Type", resp.getheader("Content-Type", "application/json"))
+            self.send_header("Cache-Control", "no-cache")
+            self._send_cors_headers()
+            self.end_headers()
+
+            while True:
+                chunk = resp.read1(4096) if hasattr(resp, "read1") else resp.read(4096)
+                if not chunk:
+                    break
+                self.wfile.write(chunk)
+                self.wfile.flush()
+        except (OSError, http.client.HTTPException) as exc:
+            err_body = json.dumps({"error": f"Ollama proxy error: {exc}"}).encode("utf-8")
+            self.send_response(502)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(err_body)))
+            self._send_cors_headers()
+            self.end_headers()
+            self.wfile.write(err_body)
+        finally:
+            conn.close()
+
+    def do_OPTIONS(self) -> None:
+        if self.path.startswith("/ollama/"):
+            self.send_response(204)
+            self._send_cors_headers()
+            self.end_headers()
+            return
+        self.send_response(204)
+        self.end_headers()
+
+    def do_GET(self) -> None:
+        if self.path.startswith("/ollama/"):
+            self._proxy_ollama("GET")
+            return
+        super().do_GET()
+
+    def do_POST(self) -> None:
+        if self.path.startswith("/ollama/"):
+            self._proxy_ollama("POST")
+            return
+        self.send_error(405, "Method Not Allowed")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Serve Mog1 AI & Mini1 web UI")
     parser.add_argument("--port", type=int, default=8080, help="Preferred HTTP port (default: 8080)")
@@ -135,7 +202,7 @@ def main() -> None:
     ensure_ollama_cors(start_if_offline=not args.no_ollama)
 
     port = find_available_port(args.port)
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(web_dir))
+    handler = functools.partial(QuietHandler, directory=str(web_dir))
     server = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
 
     url = f"http://localhost:{port}/index.html"

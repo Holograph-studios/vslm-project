@@ -7,7 +7,17 @@
   'use strict';
 
   var MEMORY_KEY = 'mog1_agent_memory_v1';
-  var DEFAULT_ENDPOINT = 'http://localhost:11434';
+  var DIRECT_ENDPOINT = 'http://localhost:11434';
+
+  function getDefaultEndpoint() {
+    if (typeof window !== 'undefined' && window.location) {
+      var h = window.location.hostname;
+      if ((h === 'localhost' || h === '127.0.0.1') && window.location.port !== '11434') {
+        return window.location.origin + '/ollama';
+      }
+    }
+    return DIRECT_ENDPOINT;
+  }
 
   function loadMemory() {
     try {
@@ -397,7 +407,7 @@
     var model = (opts && opts.model) || 'mog1-chat';
     var prompt = (opts && opts.prompt) || '';
     var history = (opts && opts.history) || [];
-    var endpoint = (opts && opts.endpoint) || DEFAULT_ENDPOINT;
+    var endpoint = (opts && opts.endpoint) || getDefaultEndpoint();
     var onStep = (opts && opts.onStep) || function () {};
     var onToken = (opts && opts.onToken) || function () {};
     var signal = opts && opts.signal;
