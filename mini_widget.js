@@ -203,9 +203,9 @@
     var list = [];
     var custom = getCustomOllamaUrl();
     if (custom) list.push(custom);
-    if (typeof window !== 'undefined' && window.location) {
+    if (typeof window !== 'undefined' && window.location && window.location.protocol.indexOf('http') === 0) {
       var h = window.location.hostname;
-      if ((h === 'localhost' || h === '127.0.0.1') && window.location.port !== '11434') {
+      if (!/\.github\.io$/i.test(h) && window.location.port !== '11434') {
         list.push(window.location.origin + '/ollama');
       }
     }
