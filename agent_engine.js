@@ -28,6 +28,12 @@
   }
 
   function getDefaultEndpoint() {
+    if (typeof window !== 'undefined' && window.Mog1Host && typeof window.Mog1Host.getEndpoint === 'function') {
+      try {
+        var hostEp = window.Mog1Host.getEndpoint();
+        if (hostEp) return String(hostEp).replace(/\/+$/, '');
+      } catch (e) {}
+    }
     var custom = getCustomOllamaUrl();
     if (custom) return custom;
     if (typeof window !== 'undefined' && window.location && window.location.protocol.indexOf('http') === 0) {

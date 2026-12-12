@@ -4,13 +4,14 @@
    - Pass-through (never cache) for Ollama APIs & tunnels so streaming works live
    ========================================================================== */
 
-var CACHE_NAME = 'mog1-pwa-v1';
+var CACHE_NAME = 'mog1-pwa-v2';
 var SHELL_ASSETS = [
   './index.html',
   './mini.html',
   './mini_theme.css',
   './mini_widget.js',
   './agent_engine.js',
+  './sprites.js',
   './manifest.json',
   './mog1_icon_192.png',
   './mog1_icon_512.png'
@@ -42,7 +43,8 @@ function shouldBypass(urlStr) {
     urlStr.indexOf('/ollama/') !== -1 ||
     urlStr.indexOf('localhost:11434') !== -1 ||
     urlStr.indexOf('127.0.0.1:11434') !== -1 ||
-    urlStr.indexOf('trycloudflare.com') !== -1
+    urlStr.indexOf('trycloudflare.com') !== -1 ||
+    urlStr.indexOf('tunnel_config.json') !== -1
   );
 }
 

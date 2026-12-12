@@ -213,8 +213,25 @@
     return list;
   }
 
+  async function fetchTunnelConfigUrl() {
+    try {
+      var res = await fetch('./tunnel_config.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) return '';
+      var data = await res.json();
+      return data && data.ollamaUrl ? String(data.ollamaUrl).trim().replace(/\/+$/, '') : '';
+    } catch (e) {
+      return '';
+    }
+  }
+
   async function checkOllama() {
-    var candidates = getOllamaCandidates();
+    var candidates = getOllamaCandidates().slice();
+    var cfgUrl = await fetchTunnelConfigUrl();
+    if (cfgUrl && candidates.indexOf(cfgUrl) === -1) {
+      var localIdx = candidates.indexOf(DIRECT_OLLAMA);
+      if (localIdx >= 0) candidates.splice(localIdx, 0, cfgUrl);
+      else candidates.push(cfgUrl);
+    }
     state.ollamaOnline = false;
     state.detectedModels = [];
     for (var i = 0; i < candidates.length; i++) {
