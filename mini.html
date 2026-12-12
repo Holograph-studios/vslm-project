@@ -273,6 +273,11 @@
     </header>
 
     <div class="mini-status-bar" id="appStatusBar">Checking local Ollama (localhost:11434)…</div>
+    <div class="mini-status-bar" id="appServerBar" hidden style="gap:6px;">
+      <input type="url" id="appServerUrlInput" placeholder="https://xxxx.trycloudflare.com" style="flex:1;min-width:0;padding:5px 8px;border-radius:7px;border:1px solid var(--mini-border);background:var(--mini-bg);color:var(--mini-text);font-size:0.76rem;">
+      <button type="button" class="mini-btn mini-btn-primary" id="appSaveServerBtn" style="padding:4px 10px;font-size:0.74rem;">Save &amp; Connect</button>
+      <button type="button" class="mini-btn" id="appResetServerBtn" style="padding:4px 10px;font-size:0.74rem;">Reset</button>
+    </div>
 
     <nav class="mini1-dots-bar" id="appDotsBar" aria-label="Mini1 Dots"></nav>
     <div class="mini-agent-bar" id="appAgentBar" hidden></div>
@@ -319,6 +324,7 @@
 
       var DIRECT_OLLAMA = 'http://localhost:11434';
       var OLLAMA_BASE = DIRECT_OLLAMA;
+      var OLLAMA_URL_KEY = 'mog1_ollama_url';
       var THEME_KEY = 'mog1_theme';
       var DOTS_KEY = 'mog1_mini1_dots_v1';
       var ACTIVE_DOT_KEY = 'mog1_mini1_active_dot';
@@ -352,6 +358,10 @@
 
       var el = {
         statusBar: document.getElementById('appStatusBar'),
+        serverBar: document.getElementById('appServerBar'),
+        serverUrlInput: document.getElementById('appServerUrlInput'),
+        saveServerBtn: document.getElementById('appSaveServerBtn'),
+        resetServerBtn: document.getElementById('appResetServerBtn'),
         dotsBar: document.getElementById('appDotsBar'),
         agentBar: document.getElementById('appAgentBar'),
         modelBadge: document.getElementById('appModelBadge'),
@@ -528,8 +538,26 @@
         el.chat.scrollTop = el.chat.scrollHeight;
       }
 
+      function getCustomOllamaUrl() {
+        try {
+          var params = new URLSearchParams(window.location.search || '');
+          var qUrl = params.get('ollama');
+          if (qUrl && qUrl.trim()) {
+            var norm = qUrl.trim().replace(/\/+$/, '');
+            lsSet(OLLAMA_URL_KEY, norm);
+            return norm;
+          }
+          var saved = lsGet(OLLAMA_URL_KEY);
+          return saved ? saved.trim().replace(/\/+$/, '') : '';
+        } catch (e) {
+          return '';
+        }
+      }
+
       function getOllamaCandidates() {
         var list = [];
+        var custom = getCustomOllamaUrl();
+        if (custom) list.push(custom);
         if (window.location) {
           var h = window.location.hostname;
           if ((h === 'localhost' || h === '127.0.0.1') && window.location.port !== '11434') {
@@ -542,6 +570,7 @@
 
       async function checkOllama() {
         var candidates = getOllamaCandidates();
+        var custom = getCustomOllamaUrl();
         var connected = false;
         detectedModels = [];
         for (var i = 0; i < candidates.length; i++) {
@@ -556,15 +585,24 @@
             break;
           } catch (e) {}
         }
+        var btns = '<span style="display:inline-flex;gap:4px;flex-shrink:0;">' +
+          '<button type="button" class="mini-host-btn" id="appToggleServerBtn">🌐 URL</button>' +
+          '<button type="button" class="mini-host-btn" id="appRetryOllama">' + (connected ? '↻' : 'Retry') + '</button></span>';
         if (connected) {
           el.statusBar.classList.remove('is-offline');
-          el.statusBar.innerHTML = '<span>🟢 Ollama Connected (' + detectedModels.length + ' local models)</span><button type="button" class="mini-host-btn" id="appRetryOllama">↻</button>';
+          el.statusBar.innerHTML = '<span>🟢 Ollama' + (custom ? ' (Tunnel)' : '') + ' Connected (' + detectedModels.length + ' models)</span>' + btns;
         } else {
           el.statusBar.classList.add('is-offline');
-          el.statusBar.innerHTML = '<span>🔴 Ollama offline/CORS — run <code>setx OLLAMA_ORIGINS "*"</code> + restart Ollama tray, or use <code>launch_web.py</code></span><button type="button" class="mini-host-btn" id="appRetryOllama">Retry</button>';
+          el.statusBar.innerHTML = '<span>🔴 Ollama offline/CORS — set URL, run <code>setx OLLAMA_ORIGINS "*"</code>, or use <code>launch_web.py</code></span>' + btns;
         }
+        if (el.serverUrlInput) el.serverUrlInput.value = custom;
         var rBtn = document.getElementById('appRetryOllama');
         if (rBtn) rBtn.addEventListener('click', checkOllama);
+        var sBtn = document.getElementById('appToggleServerBtn');
+        if (sBtn) sBtn.addEventListener('click', function () {
+          if (el.serverBar.hasAttribute('hidden')) el.serverBar.removeAttribute('hidden');
+          else el.serverBar.setAttribute('hidden', '');
+        });
         syncActiveDot();
       }
 
@@ -714,6 +752,19 @@
       el.form.addEventListener('submit', function (e) {
         e.preventDefault();
         sendMessage(el.input.value);
+      });
+      el.saveServerBtn.addEventListener('click', function () {
+        var val = (el.serverUrlInput.value || '').trim().replace(/\/+$/, '');
+        if (val) lsSet(OLLAMA_URL_KEY, val);
+        else try { localStorage.removeItem(OLLAMA_URL_KEY); } catch (e) {}
+        el.serverBar.setAttribute('hidden', '');
+        checkOllama();
+      });
+      el.resetServerBtn.addEventListener('click', function () {
+        try { localStorage.removeItem(OLLAMA_URL_KEY); } catch (e) {}
+        el.serverUrlInput.value = '';
+        el.serverBar.setAttribute('hidden', '');
+        checkOllama();
       });
 
       document.addEventListener('keydown', function (e) {

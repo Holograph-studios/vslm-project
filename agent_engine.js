@@ -7,9 +7,29 @@
   'use strict';
 
   var MEMORY_KEY = 'mog1_agent_memory_v1';
+  var OLLAMA_URL_KEY = 'mog1_ollama_url';
   var DIRECT_ENDPOINT = 'http://localhost:11434';
 
+  function getCustomOllamaUrl() {
+    if (typeof window === 'undefined') return '';
+    try {
+      var params = new URLSearchParams(window.location.search || '');
+      var qUrl = params.get('ollama');
+      if (qUrl && qUrl.trim()) {
+        var normQ = qUrl.trim().replace(/\/+$/, '');
+        localStorage.setItem(OLLAMA_URL_KEY, normQ);
+        return normQ;
+      }
+      var saved = localStorage.getItem(OLLAMA_URL_KEY);
+      return saved ? saved.trim().replace(/\/+$/, '') : '';
+    } catch (e) {
+      return '';
+    }
+  }
+
   function getDefaultEndpoint() {
+    var custom = getCustomOllamaUrl();
+    if (custom) return custom;
     if (typeof window !== 'undefined' && window.location) {
       var h = window.location.hostname;
       if ((h === 'localhost' || h === '127.0.0.1') && window.location.port !== '11434') {

@@ -1039,6 +1039,54 @@
             white-space: nowrap;
         }
 
+        /* Custom Ollama Server URL Box */
+        .server-url-box {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            padding: 7px 9px;
+            border-radius: 9px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+        }
+
+        .server-url-label {
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-dim);
+        }
+
+        .server-url-input {
+            width: 100%;
+            height: 28px;
+            padding: 0 8px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--bg-subtle);
+            color: var(--text);
+            font-family: 'Fira Code', monospace;
+            font-size: 0.72rem;
+            outline: none;
+        }
+
+        .server-url-input:focus {
+            border-color: var(--mog-red);
+        }
+
+        .server-url-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .server-url-actions .icon-btn {
+            flex: 1;
+            justify-content: center;
+            height: 26px;
+            font-size: 0.71rem;
+        }
+
         /* Compact Mini Mode */
         body.mini-mode .sidebar {
             margin-left: -272px;
@@ -1228,6 +1276,15 @@
                     <button type="button" id="miniModeToggle" class="icon-btn" data-mini-mode-toggle title="Toggle Compact Mode">
                         ▫️ Mini
                     </button>
+                </div>
+
+                <div class="server-url-box">
+                    <span class="server-url-label">Ollama Server URL</span>
+                    <input type="url" id="ollamaUrlInput" class="server-url-input" placeholder="https://xxxx.trycloudflare.com">
+                    <div class="server-url-actions">
+                        <button type="button" class="icon-btn" onclick="saveCustomOllamaUrl()">Save &amp; Connect</button>
+                        <button type="button" class="icon-btn" onclick="resetCustomOllamaUrl()">Reset</button>
+                    </div>
                 </div>
 
                 <div class="sidebar-links">
@@ -1639,9 +1696,60 @@
             }
         }
 
+        const OLLAMA_URL_STORAGE_KEY = 'mog1_ollama_url';
+
+        function normalizeOllamaUrl(url) {
+            return String(url || '').trim().replace(/\/+$/, '');
+        }
+
+        (function initOllamaUrlFromQuery() {
+            try {
+                const params = new URLSearchParams(location.search);
+                const qUrl = params.get('ollama');
+                if (qUrl) {
+                    const clean = normalizeOllamaUrl(qUrl);
+                    if (clean) localStorage.setItem(OLLAMA_URL_STORAGE_KEY, clean);
+                }
+            } catch (e) {}
+        })();
+
+        function getStoredOllamaUrl() {
+            try {
+                return normalizeOllamaUrl(localStorage.getItem(OLLAMA_URL_STORAGE_KEY) || '');
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function syncOllamaUrlInput() {
+            const input = document.getElementById('ollamaUrlInput');
+            if (input) input.value = getStoredOllamaUrl();
+        }
+
+        function saveCustomOllamaUrl() {
+            const input = document.getElementById('ollamaUrlInput');
+            const clean = normalizeOllamaUrl(input ? input.value : '');
+            if (clean) {
+                localStorage.setItem(OLLAMA_URL_STORAGE_KEY, clean);
+                OLLAMA_BASE = clean;
+            } else {
+                localStorage.removeItem(OLLAMA_URL_STORAGE_KEY);
+            }
+            syncOllamaUrlInput();
+            checkOllama();
+        }
+
+        function resetCustomOllamaUrl() {
+            localStorage.removeItem(OLLAMA_URL_STORAGE_KEY);
+            syncOllamaUrlInput();
+            checkOllama();
+        }
+
         function getOllamaCandidates() {
+            const custom = getStoredOllamaUrl();
             const isLocalWeb = (location.hostname === 'localhost' || location.hostname === '127.0.0.1') && location.port !== '11434';
-            return isLocalWeb ? [`${location.origin}/ollama`, 'http://localhost:11434'] : ['http://localhost:11434'];
+            const defaults = isLocalWeb ? [`${location.origin}/ollama`, 'http://localhost:11434'] : ['http://localhost:11434'];
+            return custom ? [custom, ...defaults.filter(u => u !== custom)] : defaults;
         }
 
         async function checkOllama() {
@@ -2117,6 +2225,7 @@
         if (window.innerWidth <= 768) {
             toggleSidebar(true);
         }
+        syncOllamaUrlInput();
         syncModelDropdowns();
         loadConversations();
         checkOllama();

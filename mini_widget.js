@@ -11,6 +11,7 @@
 
   var DIRECT_OLLAMA = 'http://localhost:11434';
   var OLLAMA_BASE = DIRECT_OLLAMA;
+  var OLLAMA_URL_KEY = 'mog1_ollama_url';
   var THEME_KEY = 'mog1_theme';
   var MODE_KEY = 'mog1_mini_mode';
   var DOTS_KEY = 'mog1_mini1_dots_v1';
@@ -175,8 +176,26 @@
   }
 
   /* ---- Ollama Connectivity & Streaming ---- */
+  function getCustomOllamaUrl() {
+    try {
+      var params = new URLSearchParams(window.location.search || '');
+      var qUrl = params.get('ollama');
+      if (qUrl && qUrl.trim()) {
+        var norm = qUrl.trim().replace(/\/+$/, '');
+        lsSet(OLLAMA_URL_KEY, norm);
+        return norm;
+      }
+      var saved = lsGet(OLLAMA_URL_KEY);
+      return saved ? saved.trim().replace(/\/+$/, '') : '';
+    } catch (e) {
+      return '';
+    }
+  }
+
   function getOllamaCandidates() {
     var list = [];
+    var custom = getCustomOllamaUrl();
+    if (custom) list.push(custom);
     if (typeof window !== 'undefined' && window.location) {
       var h = window.location.hostname;
       if ((h === 'localhost' || h === '127.0.0.1') && window.location.port !== '11434') {
@@ -256,15 +275,27 @@
 
   function renderStatusBar() {
     if (!ui.statusBar) return;
+    var custom = getCustomOllamaUrl();
+    var btns = '<span style="display:inline-flex;gap:4px;flex-shrink:0;">' +
+      '<button type="button" class="mini-host-btn" id="miniToggleServerBtn" title="Set Custom Ollama Server URL">🌐 URL</button>' +
+      '<button type="button" class="mini-host-btn" id="miniRetryOllama">' + (state.ollamaOnline ? '↻' : 'Retry') + '</button></span>';
     if (state.ollamaOnline) {
       ui.statusBar.classList.remove('is-offline');
-      ui.statusBar.innerHTML = '<span>🟢 Ollama Connected (' + state.detectedModels.length + ' models)</span><button type="button" class="mini-host-btn" id="miniRetryOllama">↻</button>';
+      ui.statusBar.innerHTML = '<span>🟢 Ollama' + (custom ? ' (Tunnel)' : '') + ' Connected (' + state.detectedModels.length + ')</span>' + btns;
     } else {
       ui.statusBar.classList.add('is-offline');
-      ui.statusBar.innerHTML = '<span>🔴 Ollama offline/CORS — run <code>setx OLLAMA_ORIGINS "*"</code> + restart Ollama tray, or use <code>launch_web.py</code></span><button type="button" class="mini-host-btn" id="miniRetryOllama">Retry</button>';
+      ui.statusBar.innerHTML = '<span>🔴 Ollama offline/CORS — set URL or run <code>launch_web.py</code></span>' + btns;
     }
+    if (ui.serverUrlInput) ui.serverUrlInput.value = custom;
     var retryBtn = document.getElementById('miniRetryOllama');
     if (retryBtn) retryBtn.addEventListener('click', checkOllama);
+    var srvToggle = document.getElementById('miniToggleServerBtn');
+    if (srvToggle && ui.serverBar) {
+      srvToggle.addEventListener('click', function () {
+        if (ui.serverBar.hasAttribute('hidden')) ui.serverBar.removeAttribute('hidden');
+        else ui.serverBar.setAttribute('hidden', '');
+      });
+    }
   }
 
   function populateModelSelect() {
@@ -573,6 +604,11 @@
       '    </div>',
       '  </div>',
       '  <div class="mini-status-bar" id="miniStatusBar">Checking Ollama…</div>',
+      '  <div class="mini-status-bar" id="miniServerBar" hidden style="gap:6px;">',
+      '    <input type="url" id="miniServerUrlInput" placeholder="https://xxxx.trycloudflare.com" style="flex:1;min-width:0;padding:4px 7px;border-radius:6px;border:1px solid var(--mini-border);background:var(--mini-bg);color:var(--mini-text);font-size:0.74rem;">',
+      '    <button type="button" class="mini-host-btn" id="miniSaveServerBtn">Save</button>',
+      '    <button type="button" class="mini-host-btn" id="miniResetServerBtn">Reset</button>',
+      '  </div>',
       '  <div class="mini-panel-tabs">',
       '    <button type="button" class="mini-tab-btn is-active" id="miniTabChat">Grok Chat</button>',
       '    <button type="button" class="mini-tab-btn" id="miniTabCustom">Customize Dot</button>',
@@ -610,6 +646,8 @@
     ui.dotName = document.getElementById('miniHeaderName');
     ui.dotModel = document.getElementById('miniHeaderModel');
     ui.statusBar = document.getElementById('miniStatusBar');
+    ui.serverBar = document.getElementById('miniServerBar');
+    ui.serverUrlInput = document.getElementById('miniServerUrlInput');
     ui.agentBar = document.getElementById('miniAgentBar');
     ui.themeBtn = document.getElementById('miniWidgetThemeBtn');
     ui.modeBtn = document.getElementById('miniWidgetModeBtn');
@@ -626,6 +664,19 @@
     ui.customPrompt = document.getElementById('miniCustomPrompt');
 
     document.getElementById('miniWidgetCloseBtn').addEventListener('click', function () { toggleWidget(false); });
+    document.getElementById('miniSaveServerBtn').addEventListener('click', function () {
+      var val = (ui.serverUrlInput.value || '').trim().replace(/\/+$/, '');
+      if (val) lsSet(OLLAMA_URL_KEY, val);
+      else try { localStorage.removeItem(OLLAMA_URL_KEY); } catch (e) {}
+      if (ui.serverBar) ui.serverBar.setAttribute('hidden', '');
+      checkOllama();
+    });
+    document.getElementById('miniResetServerBtn').addEventListener('click', function () {
+      try { localStorage.removeItem(OLLAMA_URL_KEY); } catch (e) {}
+      if (ui.serverUrlInput) ui.serverUrlInput.value = '';
+      if (ui.serverBar) ui.serverBar.setAttribute('hidden', '');
+      checkOllama();
+    });
     ui.themeBtn.addEventListener('click', function () { toggleTheme(); });
     ui.modeBtn.addEventListener('click', function () { toggleMiniMode(); });
     ui.tabChat.addEventListener('click', function () { switchTab('chat'); });
